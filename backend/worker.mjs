@@ -1,3 +1,6 @@
+import {accountRoutes,credentialInfo} from './accounts.mjs';
+import {accountCopy} from '../frontend/assets/interactive/account-copy.js';
+import {submitComment} from './submissions.mjs';
 import {moderate,normalize,defaults} from './moderation.mjs';
 export const AVATARS=['01-sand-dunes','02-blue-mountains','03-lavender-squares','04-rose-petals','05-sage-leaves','06-blue-moon-waves','07-gold-architecture','08-lavender-orbit','09-gray-cube','10-rose-sailboat','11-mist-arches','12-periwinkle-star'];
 const WORK='lalm', ttl=30*86400;
@@ -8,7 +11,7 @@ const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-25
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 const uid=()=>{let n;do{n=crypto.getRandomValues(new Uint32Array(1))[0];}while(n>=4230000000);return String(10000000+n%90000000);};
 const protectedAsset=async(env,req)=>{const response=await env.ASSETS.fetch(req);const headers=new Headers(response.headers);headers.set('Cache-Control','private, no-store');headers.set('Vary','Cookie');return new Response(response.body,{status:response.status,headers});};
-const pub=u=>({uid:u.uid,nickname:u.nickname,avatar:u.avatar});
+const pub=u=>({uid:u.uid,nickname:u.nickname,avatar:u.avatar,permanent:false});
 async function admin(req,env){
  if(!env.ACCESS_ISSUER||!env.ACCESS_AUD||!env.ADMIN_EMAILS)err('forbidden',403);
  const issuer=env.ACCESS_ISSUER.replace(/\/$/,'');if(!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer))err('forbidden',403);
@@ -42,8 +45,8 @@ export default {async fetch(req,env){
    try{body=JSON.parse(new TextDecoder().decode(new Uint8Array(chunks.flatMap(v=>[...v]))));}catch{err('invalid');}if(!body||typeof body!=='object'||Array.isArray(body))err('invalid');
   }
   const local=env.LOCAL_DEV==='true'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname);
-  async function rate(scope,id,limit,seconds){const bucket=Math.floor(now/seconds);const key=await hash(scope+':'+id+':'+bucket);const row=await q('INSERT INTO rate_limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count',key,now+seconds).first();if(row.count>limit)err('rate',429);}
-  if(write){await q('DELETE FROM rate_limits WHERE expires<?',now).run();await q('DELETE FROM sessions WHERE expires<?',now).run();if(!local&&!env.IP_SALT)err('unavailable',503);const ip=req.headers.get('CF-Connecting-IP')||'local';await rate('ip',await hash((env.IP_SALT||'local')+ip),80,60);}
+  async function rate(scope,id,limit,seconds){const bucket=Math.floor(now/seconds);const key=await hash(scope+':'+id+':'+bucket);const row=await q('INSERT INTO rate_limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count',key,now+seconds).first();if(row.count>limit)throw Object.assign(new Error('rate'),{code:'rate',status:429,retryAfter:(bucket+1)*seconds-now});}
+  if(write){await q('DELETE FROM rate_limits WHERE expires<?',now).run();await q('DELETE FROM sessions WHERE expires<?',now).run();await q('DELETE FROM account_tokens WHERE expires<?',now).run();if(!local&&!env.IP_SALT)err('unavailable',503);const ip=req.headers.get('CF-Connecting-IP')||'local';await rate('ip',await hash((env.IP_SALT||'local')+ip),80,60);}
   const cookie=(req.headers.get('Cookie')||'').match(/(?:^|;\s*)__Host-studio=([a-f0-9]{64})(?:;|$)/);
   const sessionHash=cookie?await hash(cookie[1]):'';
   const user=sessionHash?await one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND u.disabled=0',sessionHash,now):null;
@@ -51,16 +54,19 @@ export default {async fetch(req,env){
   const rules=()=>all('SELECT * FROM moderation_rules');
   async function check(text,kind,visibility){const result=moderate(text,kind,await rules());if(result.status!=='approved')await q('INSERT INTO moderation_reviews VALUES(?,?,?,?,?,?,?)',crypto.randomUUID(),user?.id||null,kind,text,visibility,result.reason,now).run();if(result.status==='blocked')err('blocked',422);return result;}
   async function profile(){const nickname=typeof body.nickname==='string'?body.nickname.trim():'';if([...nickname].length<2||[...nickname].length>24||/[<>\p{Cc}]/u.test(nickname)||!AVATARS.includes(body.avatar))err('invalid');const r=await check(nickname,'nickname','private');if(r.status!=='approved')err('pending',422);return {nickname,avatar:body.avatar};}
-  if(p==='/api/config'&&req.method==='GET')return json({avatars:AVATARS,turnstileSiteKey:env.TURNSTILE_SITE_KEY||null,registrationAvailable:local||Boolean(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET)});
-  if(p==='/api/me'&&req.method==='GET')return json({user:user?pub(user):null});
+
+  async function challenge(){if(!local){if(!env.TURNSTILE_SECRET||!body.turnstile)err('unavailable',503);const form=new FormData();form.set('secret',env.TURNSTILE_SECRET);form.set('response',body.turnstile);form.set('remoteip',req.headers.get('CF-Connecting-IP')||'');const result=await(await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:form})).json();if(!result.success||result.hostname!==url.hostname||result.action!=='register')err('forbidden',403);}}
+  const accountResult=await accountRoutes({p,req,env,body,user,one,q,rate,now,hash,token,uid,profile,json,local,challenge,sessionHash,lang});if(accountResult)return accountResult;
+  if(p==='/api/config'&&req.method==='GET')return json({avatars:AVATARS,turnstileSiteKey:env.TURNSTILE_SITE_KEY||null,registrationAvailable:local||Boolean(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET),emailAvailable:Boolean(env.SITE_ORIGIN&&((local&&env.MAILER)||(env.RESEND_API_KEY&&env.EMAIL_FROM)))});
+  if(p==='/api/me'&&req.method==='GET')return json({user:await credentialInfo(one,user)});
   if(p==='/api/register'&&req.method==='POST'){
-   if(user)return json({user:pub(user)});await rate('register',req.headers.get('CF-Connecting-IP')||'local',5,3600);
-   if(!local){if(!env.TURNSTILE_SECRET||!body.turnstile)err('unavailable',503);const form=new FormData();form.set('secret',env.TURNSTILE_SECRET);form.set('response',body.turnstile);form.set('remoteip',req.headers.get('CF-Connecting-IP')||'');const result=await(await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:form})).json();if(!result.success||result.hostname!==url.hostname||result.action!=='register')err('forbidden',403);}
+   if(user)return json({user:await credentialInfo(one,user)});await rate('register',req.headers.get('CF-Connecting-IP')||'local',5,3600);
+   await challenge();
    const data=await profile(),id=crypto.randomUUID();let created;
    for(let i=0;i<8;i++){try{created={id,uid:uid(),...data};await q('INSERT INTO users(id,uid,nickname,avatar,created,updated) VALUES(?,?,?,?,?,?)',id,created.uid,data.nickname,data.avatar,now,now).run();break;}catch(e){if(!String(e).includes('UNIQUE'))throw e;created=null;}}
    if(!created)err('unavailable',503);const secret=token();await q('INSERT INTO sessions VALUES(?,?,?)',await hash(secret),id,now+ttl).run();return json({user:pub(created)},201,{'Set-Cookie':`__Host-studio=${secret}; Path=/; Max-Age=${ttl}; HttpOnly; Secure; SameSite=Lax`});
   }
-  if(p==='/api/profile'&&req.method==='PUT'){auth();await rate('profile',user.id,8,3600);const data=await profile();await q('UPDATE users SET nickname=?,avatar=?,updated=? WHERE id=?',data.nickname,data.avatar,now,user.id).run();return json({user:pub({...user,...data})});}
+  if(p==='/api/profile'&&req.method==='PUT'){auth();await rate('profile',user.id,8,3600);const data=await profile();await q('UPDATE users SET nickname=?,avatar=?,updated=? WHERE id=?',data.nickname,data.avatar,now,user.id).run();return json({user:await credentialInfo(one,{...user,...data})});}
   if(p==='/api/logout'&&req.method==='POST'){await q('DELETE FROM sessions WHERE hash=?',sessionHash).run();return json({ok:true},200,{'Set-Cookie':'__Host-studio=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax'});}
   if(p.startsWith('/api/admin/')){
    const email=await admin(req,env);
@@ -91,13 +97,14 @@ export default {async fetch(req,env){
    const rows=await all(`SELECT c.id,c.slide,c.parent_id,c.body,c.created,u.nickname,u.avatar,u.uid,t.nickname AS target_nickname,(SELECT COUNT(*) FROM comment_likes l WHERE l.comment_id=c.id) AS likes,EXISTS(SELECT 1 FROM comment_likes l WHERE l.comment_id=c.id AND l.user_id=?) AS liked FROM comments c JOIN users u ON c.user_id=u.id LEFT JOIN users t ON c.target_id=t.id WHERE c.presentation=? AND c.visibility='public' AND c.status='approved' AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM comments parent WHERE parent.id=c.parent_id AND parent.visibility='public' AND parent.status='approved')) ${slide?'AND c.slide=?':''} ORDER BY c.created ${order} LIMIT 200`,user.id,WORK,...(slide?[Number(slide)]:[]));return json({comments:rows});
   }
   if(p==='/api/comments'&&req.method==='POST'){
-   auth();await rate('comment',user.id,6,60);if(typeof body.text!=='string'||!['private','public'].includes(body.visibility)||!Number.isInteger(body.slide)||body.slide<1||body.slide>12)err('invalid');const text=body.text.trim();if(!text||[...text].length>280||/[\p{Cc}&&[^\n]]/v.test(text))err('invalid');
+   auth();await rate('comment-attempt',user.id,40,60);if(typeof body.text!=='string'||!['private','public'].includes(body.visibility)||!Number.isInteger(body.slide)||body.slide<1||body.slide>12)err('invalid');const text=body.text.replace(/\r\n?/g,'\n').trim();if(!text||[...text].length>280||/[\p{Cc}&&[^\n]]/v.test(text))err('invalid');
    let parent=null,target=null;if(body.parent){if(body.visibility!=='public')err('invalid');const row=await one("SELECT * FROM comments WHERE id=? AND presentation=? AND status='approved' AND visibility='public'",body.parent,WORK);if(!row)err('invalid');parent=row.parent_id||row.id;target=row.user_id;const root=await one("SELECT * FROM comments WHERE id=? AND status='approved' AND visibility='public'",parent);if(!root||root.slide!==body.slide)err('invalid');}
-   const fingerprint=await hash(JSON.stringify([normalize(text),body.slide,body.visibility,parent,Math.floor(now/86400)]));if(await one('SELECT id FROM comments WHERE user_id=? AND fingerprint=?',user.id,fingerprint))err('duplicate',409);
-   const result=await check(text,'comment',body.visibility),id=crypto.randomUUID();await q('INSERT INTO comments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',id,WORK,body.slide,user.id,parent,target,text,body.visibility,result.status,fingerprint,now,now).run();return json({id,status:result.status,visibility:body.visibility},201);
+   await rate('comment-network-text',(req.headers.get('CF-Connecting-IP')||'local')+':'+normalize(text),6,3600);
+   const result=await check(text,'comment',body.visibility);
+   const accepted=await submitComment({DB:env.DB,q,one,all,user,presentation:WORK,text,slide:body.slide,parent,target,status:result.status,visibility:body.visibility,now,hash});return json(accepted,201);
   }
   const like=p.match(/^\/api\/comments\/([a-f0-9-]+)\/like$/);
   if(like&&req.method==='PUT'){auth();await rate('like',user.id,40,60);if(typeof body.liked!=='boolean')err('invalid');if(!await one("SELECT id FROM comments WHERE id=? AND presentation=? AND visibility='public' AND status='approved'",like[1],WORK))err('invalid');if(body.liked)await q('INSERT OR IGNORE INTO comment_likes VALUES(?,?,?)',like[1],user.id,now).run();else await q('DELETE FROM comment_likes WHERE comment_id=? AND user_id=?',like[1],user.id).run();return json({ok:true});}
   err('invalid',404);
- }catch(e){const code=e.code||(String(e).includes('UNIQUE constraint failed: comments')?'duplicate':'unavailable');return json({error:code,message:messages[lang][code]||messages[lang].unavailable},e.status||(code==='duplicate'?409:503));}
+ }catch(e){const code=e.code||(String(e).includes('UNIQUE constraint failed: comments')?'duplicate':'unavailable');const message=(accountCopy[lang][code]||messages[lang][code]||messages[lang].unavailable).replace('{seconds}',String(e.retryAfter||1));return json({error:code,message,...(e.retryAfter?{retryAfter:e.retryAfter}:{})},e.status||(code==='duplicate'?409:503),e.retryAfter?{'Retry-After':String(e.retryAfter)}:{});}
 }};

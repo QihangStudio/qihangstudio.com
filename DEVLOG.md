@@ -230,3 +230,13 @@ Catch-up record of work since the previous log entry, followed by the current fo
 - Executed the existing Worker's session lookup through a local read-only Wrangler adapter backed by the real remote D1: `/api/me` returned 200 with no user for an invalid token, and `/api/comments` returned 401 rather than a database/schema error.
 - Eight local integration/security test groups passed. Did not insert production test activity, expose secrets, deploy, commit or push.
 - Deployment error 10181 from the placeholder ID is addressed in the current configuration. Turnstile, IP_SALT and Cloudflare Access remain separate production setup items; the currently deployed Worker has not been updated.
+
+## 2026-12-08 — Permanent accounts and comment anti-spam
+
+Extended the existing guest/session/D1 system with optional email/password accounts, single-use email verification and reset, cross-session login, and authenticated guest upgrades preserving the original user ID, eight-digit UID and associated content/Likes. Passwords use pinned noble-hashes PBKDF2-HMAC-SHA256, 600,000 iterations and random salts. Resend integration is implemented but live sender credentials/delivery remain unconfigured; the Worker CPU allowance must be reviewed before deployment.
+
+Added local-only migration 0003, rolling 24-hour normalized duplicate detection and transactional accepted-submission guards. Every accepted comment/reply/private submission shares the configurable 12-second base interval, four-in-two-minutes/90-second wait, and eight-in-ten-minutes/600-second wait. Rejections preserve drafts/privacy/replies and return actual Retry-After seconds. Existing multilingual server moderation, admin Access and public-page access remain intact.
+
+Added Log In / Sign Up / Continue as Guest / Make Account Permanent to the existing dialog with English, Simplified/Traditional Chinese, Japanese and French copy. Added one centered black/ivory warning overlay within the entire comment panel: 180ms fade in, 2000ms hold, 500ms fade out, no motion transforms, replacement behavior and reduced-motion support. Desktop/iPad/mobile browser layouts and all five upgrade forms were checked; the square Send control and bottom composer remain unchanged.
+
+Validation: 25 automated tests, local D1 migration, dry-run Worker build and real local workerd password-hash execution. Account/email tests use independent cookie jars and a capturing/mocked mail transport; actual recipient mail and physical-device/OS acceptance remain pending. No remote migration, commit, push or deployment. Full manifest, setup requirements, security behavior and test boundaries are in `backend/ACCOUNTS.md`.

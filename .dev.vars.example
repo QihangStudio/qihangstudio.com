@@ -6,3 +6,8 @@ TURNSTILE_SECRET=
 ACCESS_ISSUER=
 ACCESS_AUD=
 ADMIN_EMAILS=
+# Permanent accounts: set real values only in ignored .dev.vars / Worker secrets.
+# SITE_ORIGIN is an exact origin with no trailing slash; HTTPS in production.
+SITE_ORIGIN=
+RESEND_API_KEY=
+EMAIL_FROM=

@@ -1,6 +1,6 @@
 # Interactive Notes: local implementation and deployment handoff
 
-The ordinary site remains public. Only the interactive experience and its data/media endpoints require a guest session. The real D1 database has now been created and initialized; the Worker/site has not been deployed. See [D1 setup report](D1-SETUP.md).
+The ordinary site remains public. Only the interactive experience and its data/media endpoints require a guest or permanent-account session. See [permanent accounts and anti-spam handoff](ACCOUNTS.md) for the current extension and production prerequisites. The real D1 database has now been created and initialized; the Worker/site has not been deployed. See [D1 setup report](D1-SETUP.md).
 
 ## Files for this extension
 
@@ -38,11 +38,11 @@ Open `http://127.0.0.1:8785/notes/lake-of-art-loch-of-memory/?slide=4`. Login re
 
 The existing 12 `.webp` geometric avatars are used by validated basename identifier, never a client URL. Public responses contain the nickname/avatar/public UID, never session tokens. Nicknames can repeat; replies resolve their recipient from the parent comment’s server-stored author ID.
 
-Likes use explicit desired state and composite unique keys. Identical text from the same account in the same slide/visibility/thread scope is rejected within the same UTC day, including concurrent duplicates. Explicitly changing public/private visibility is a separate submission; private content is never automatically republished. The feed is bounded to 200 recent approved comments; pagination is not implemented in this version.
+Likes use explicit desired state and composite unique keys. Identical normalized text from the same account across all slides/visibility/threads in the same presentation is rejected within a rolling 24 hours, with concurrency-safe claims. Accepted submissions share 12-second / 90-second / 600-second cooldowns. Private content is never automatically republished. See `submissions.mjs` and `ACCOUNTS.md`. The feed is bounded to 200 recent approved comments; pagination is not implemented in this version.
 
 ## Production setup status
 
-1. Completed with owner authorization: `qihangstudio-db`, UUID `7b196899-91de-4605-9da3-5c4b8823d935`, binding `DB`. Both existing migrations are applied locally and remotely.
+1. Completed with owner authorization: `qihangstudio-db`, UUID `7b196899-91de-4605-9da3-5c4b8823d935`, binding `DB`. Migrations 0001 and 0002 are applied locally and remotely. The new 0003 account/submission migration is applied locally only; its remote application requires separate authorization and backup.
 2. Configure `TURNSTILE_SITE_KEY` and secret `TURNSTILE_SECRET`. Registration verifies success, hostname and action `register` at Cloudflare’s verification endpoint. Missing configuration fails closed.
 3. Set a long random secret `IP_SALT` to hash IP-based rate-limit identifiers. Raw IP addresses are not persisted. Expired rate counters and sessions are cleaned during mutations.
 4. Configure Cloudflare Access for **both** `/admin/*` (and `/admin`) and `/api/admin/*`. Set `ACCESS_ISSUER` (the exact `https://TEAM.cloudflareaccess.com` issuer), `ACCESS_AUD` (application audience), and comma-separated `ADMIN_EMAILS` (explicit owner allowlist). Worker code verifies the RS256 signature against issuer JWKS, expiration, issuer, audience and email. A UID or an unverified Access header never grants administration. Missing Access config denies access.
@@ -71,7 +71,7 @@ The MP4 is 53.13 seconds, 852×480, with no audio stream. Frames at approximatel
 ## Validation actually performed
 
 - Local migrations passed during feature development. The subsequent authorized real-D1 setup and read-only verification are documented in `D1-SETUP.md`.
-- `npm test`: eight suites covering severe/benign multilingual examples, case/Unicode/evasion patterns, sessions/UIDs, forged UID denial, logout, idempotent Likes, replies, private/pending isolation, duplicates, length/rate/CSRF/avatar checks, signed and forged admin JWTs, private approval staying private, encoded route bypasses.
+- Original regression coverage (now extended to 25 total tests; see `ACCOUNTS.md`): severe/benign multilingual examples, case/Unicode/evasion patterns, sessions/UIDs, forged UID denial, logout, idempotent Likes, replies, private/pending isolation, duplicates, length/rate/CSRF/avatar checks, signed and forged admin JWTs, private approval staying private, encoded route bypasses.
 - Browser registration selected an existing avatar, created a guest UID, resumed slide 4, persisted after reload; two independent host-cookie sessions (`127.0.0.1` and `localhost`, same local D1) with identical nicknames saw the same public feed and could reply without revealing private feedback.
 - All 12 deep links rendered with object counts matching the source (11, 7, 7, 6, 11, 11, 6, 5, 40, 78, 17, 11).
 - Five languages at 320/375/390/430/768/820/1024/1280/1440/1920px: no horizontal overflow. Responsive comment panel/composer tested; desktop height was reduced and the feed minimum height removed after finding the composer below the viewport. A 375×850px mobile sheet displayed the Send control within the viewport.
