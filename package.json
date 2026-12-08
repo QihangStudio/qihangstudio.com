@@ -1,1 +1,13 @@
-{"name":"qihang-studio","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.mjs","dev":"wrangler dev --local","db:local":"wrangler d1 migrations apply studio --local"},"devDependencies":{"wrangler":"^4.0.0"}}
+{
+  "name": "qihang-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "dev": "wrangler dev --local",
+    "db:local": "wrangler d1 migrations apply qihangstudio-db --local"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

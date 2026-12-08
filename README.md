@@ -51,7 +51,7 @@ Use the HTTP development server for interactive features. A direct `file://` pre
 
 ## Status
 
-Personal Notes, multilingual essays, Gallery and the local interactive-note implementation are present. Production D1, Turnstile and Cloudflare Access setup remains required before the interactive backend is deployed. The exact setup, tests and known fidelity limits are documented in [backend/README.md](backend/README.md). Development history is recorded in [DEVLOG.md](DEVLOG.md).
+Personal Notes, multilingual essays, Gallery and the local interactive-note implementation are present. The real D1 database is initialized and bound. Production Turnstile, IP_SALT and Cloudflare Access configuration remain required for their respective features before the interactive backend is put into service. The exact setup, tests and known fidelity limits are documented in [backend/README.md](backend/README.md). Development history is recorded in [DEVLOG.md](DEVLOG.md).
 
 ## Repository
 

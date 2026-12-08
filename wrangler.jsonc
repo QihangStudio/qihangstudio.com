@@ -10,8 +10,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "studio",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "qihangstudio-db",
+      "database_id": "7b196899-91de-4605-9da3-5c4b8823d935",
       "migrations_dir": "backend/migrations"
     }
   ]

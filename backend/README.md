@@ -1,6 +1,6 @@
 # Interactive Notes: local implementation and deployment handoff
 
-The ordinary site remains public. Only the interactive experience and its data/media endpoints require a guest session. No production resources have been created, migrated or deployed.
+The ordinary site remains public. Only the interactive experience and its data/media endpoints require a guest session. The real D1 database has now been created and initialized; the Worker/site has not been deployed. See [D1 setup report](D1-SETUP.md).
 
 ## Files for this extension
 
@@ -27,7 +27,7 @@ Requires Node 24+ (tests use `node:sqlite`) and npm.
 
 ```sh
 npm ci
-npx wrangler d1 migrations apply studio --local
+npx wrangler d1 migrations apply qihangstudio-db --local
 npx wrangler dev --local --ip 127.0.0.1 --port 8785 --var LOCAL_DEV:true
 npm test
 ```
@@ -40,13 +40,13 @@ The existing 12 `.webp` geometric avatars are used by validated basename identif
 
 Likes use explicit desired state and composite unique keys. Identical text from the same account in the same slide/visibility/thread scope is rejected within the same UTC day, including concurrent duplicates. Explicitly changing public/private visibility is a separate submission; private content is never automatically republished. The feed is bounded to 200 recent approved comments; pagination is not implemented in this version.
 
-## Production setup (not executed)
+## Production setup status
 
-1. Create a D1 database only after owner authorization; replace the all-zero placeholder `database_id` in `wrangler.jsonc`.
+1. Completed with owner authorization: `qihangstudio-db`, UUID `7b196899-91de-4605-9da3-5c4b8823d935`, binding `DB`. Both existing migrations are applied locally and remotely.
 2. Configure `TURNSTILE_SITE_KEY` and secret `TURNSTILE_SECRET`. Registration verifies success, hostname and action `register` at Cloudflare’s verification endpoint. Missing configuration fails closed.
 3. Set a long random secret `IP_SALT` to hash IP-based rate-limit identifiers. Raw IP addresses are not persisted. Expired rate counters and sessions are cleaned during mutations.
 4. Configure Cloudflare Access for **both** `/admin/*` (and `/admin`) and `/api/admin/*`. Set `ACCESS_ISSUER` (the exact `https://TEAM.cloudflareaccess.com` issuer), `ACCESS_AUD` (application audience), and comma-separated `ADMIN_EMAILS` (explicit owner allowlist). Worker code verifies the RS256 signature against issuer JWKS, expiration, issuer, audience and email. A UID or an unverified Access header never grants administration. Missing Access config denies access.
-5. Only after owner approval, run remote migrations and deploy. No remote command has been executed here.
+5. D1 initialization and read-only verification are complete. Deploy the updated Worker/site only after owner review; no deployment has been performed.
 
 Keep secrets in Cloudflare secret bindings or ignored `.dev.vars`, never in HTML, source JSON or Git. `frontend/.assetsignore` also excludes raw presentation/video/Word/Photoshop files if they are accidentally placed under the static root later. Static assets remain rooted at `frontend`, excluding `private/`, backend code, speaker script, PPTX and MP4. The Worker runs first to prevent encoded-path bypasses, then serves ordinary pages without authentication. Protected presentation responses are `private, no-store`.
 
@@ -70,7 +70,7 @@ The MP4 is 53.13 seconds, 852×480, with no audio stream. Frames at approximatel
 
 ## Validation actually performed
 
-- Local D1 migrations applied successfully; no production D1 touched.
+- Local migrations passed during feature development. The subsequent authorized real-D1 setup and read-only verification are documented in `D1-SETUP.md`.
 - `npm test`: eight suites covering severe/benign multilingual examples, case/Unicode/evasion patterns, sessions/UIDs, forged UID denial, logout, idempotent Likes, replies, private/pending isolation, duplicates, length/rate/CSRF/avatar checks, signed and forged admin JWTs, private approval staying private, encoded route bypasses.
 - Browser registration selected an existing avatar, created a guest UID, resumed slide 4, persisted after reload; two independent host-cookie sessions (`127.0.0.1` and `localhost`, same local D1) with identical nicknames saw the same public feed and could reply without revealing private feedback.
 - All 12 deep links rendered with object counts matching the source (11, 7, 7, 6, 11, 11, 6, 5, 40, 78, 17, 11).

@@ -217,3 +217,16 @@ Catch-up record of work since the previous log entry, followed by the current fo
 - Added direct stylesheet links to the interactive and admin document heads; kept identity-module CSS loading as a deduplicated fallback for other public pages.
 - Added readable static Login/title content and a localized classic-script explanation for `file://` previews. No guest session is simulated and the authentication requirement is not bypassed.
 - Verified the HTTP login gate clears the header, then registered a local test visitor and confirmed the presentation renders after Login. Direct file rendering could not be visually checked because the browser tool disallows the file protocol; stylesheet paths and fallback markup were checked directly.
+
+
+### Real Cloudflare D1 setup
+
+- Verified the existing Wrangler OAuth account and confirmed its D1 list was empty before creation.
+- Created `qihangstudio-db` in ENAM, UUID `7b196899-91de-4605-9da3-5c4b8823d935`.
+- Replaced the placeholder binding with that real UUID; kept binding name `DB`, Worker entry point, compatibility date, static assets and other settings unchanged.
+- Reused `0001_interactive.sql` and `0002_deduplicate.sql`; both passed locally and on the newly created remote database.
+- Added `backend/verify-d1.sql` for read-only schema, row-count, constraint, foreign-key and query-plan verification. Adapted the verification query to D1's compound-SELECT limit; no application SQL/schema changes were required.
+- Confirmed nine application tables plus migration metadata, zero application records, no foreign-key violations, and the expected unique UID/Like/duplicate indexes.
+- Executed the existing Worker's session lookup through a local read-only Wrangler adapter backed by the real remote D1: `/api/me` returned 200 with no user for an invalid token, and `/api/comments` returned 401 rather than a database/schema error.
+- Eight local integration/security test groups passed. Did not insert production test activity, expose secrets, deploy, commit or push.
+- Deployment error 10181 from the placeholder ID is addressed in the current configuration. Turnstile, IP_SALT and Cloudflare Access remain separate production setup items; the currently deployed Worker has not been updated.
