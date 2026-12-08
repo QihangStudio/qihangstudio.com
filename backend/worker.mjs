@@ -1,0 +1,103 @@
+import {moderate,normalize,defaults} from './moderation.mjs';
+export const AVATARS=['01-sand-dunes','02-blue-mountains','03-lavender-squares','04-rose-petals','05-sage-leaves','06-blue-moon-waves','07-gold-architecture','08-lavender-orbit','09-gray-cube','10-rose-sailboat','11-mist-arches','12-periwinkle-star'];
+const WORK='lalm', ttl=30*86400;
+const messages={en:{unauthorized:'Please log in to enter this Interactive Note.',invalid:'Please check the submitted fields.',blocked:'This submission contains severe abuse or a prohibited identity and cannot be accepted.',pending:'This submission needs review before it can be accepted.',rate:'Too many requests. Please wait before trying again.',duplicate:'This message was already submitted.',unavailable:'The service is not configured yet.',forbidden:'This action is not authorized.'},zh:{unauthorized:'请先登录，再进入交互札记。',invalid:'请检查填写的内容。',blocked:'内容包含严重辱骂或不允许的身份名称，无法接受。',pending:'内容需要审核后才能接受。',rate:'请求过于频繁，请稍后再试。',duplicate:'这条内容已经提交。',unavailable:'服务尚未完成配置。',forbidden:'无权进行此操作。'},'zh-Hant':{unauthorized:'請先登入，再進入互動札記。',invalid:'請檢查填寫的內容。',blocked:'內容包含嚴重辱罵或不允許的身分名稱，無法接受。',pending:'內容需要審核後才能接受。',rate:'請求過於頻繁，請稍後再試。',duplicate:'這則內容已經提交。',unavailable:'服務尚未完成設定。',forbidden:'無權進行此操作。'},ja:{unauthorized:'このノートに入るにはログインしてください。',invalid:'入力内容を確認してください。',blocked:'深刻な暴言や使用できないアカウント名が含まれるため、受け付けられません。',pending:'受け付ける前に確認が必要です。',rate:'リクエストが多すぎます。少し待ってください。',duplicate:'この内容は送信済みです。',unavailable:'サービスはまだ設定されていません。',forbidden:'この操作は許可されていません。'},fr:{unauthorized:'Connectez-vous pour accéder à cette note interactive.',invalid:'Vérifiez les champs saisis.',blocked:'Ce contenu comporte des propos gravement injurieux ou un nom interdit et ne peut pas être accepté.',pending:'Ce contenu doit être examiné avant acceptation.',rate:'Trop de demandes. Réessayez plus tard.',duplicate:'Ce message a déjà été envoyé.',unavailable:'Le service n’est pas encore configuré.',forbidden:'Cette action n’est pas autorisée.'}};
+const err=(code,status=400)=>{throw Object.assign(new Error(code),{code,status});};
+const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
+const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
+const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+const uid=()=>{let n;do{n=crypto.getRandomValues(new Uint32Array(1))[0];}while(n>=4230000000);return String(10000000+n%90000000);};
+const protectedAsset=async(env,req)=>{const response=await env.ASSETS.fetch(req);const headers=new Headers(response.headers);headers.set('Cache-Control','private, no-store');headers.set('Vary','Cookie');return new Response(response.body,{status:response.status,headers});};
+const pub=u=>({uid:u.uid,nickname:u.nickname,avatar:u.avatar});
+async function admin(req,env){
+ if(!env.ACCESS_ISSUER||!env.ACCESS_AUD||!env.ADMIN_EMAILS)err('forbidden',403);
+ const issuer=env.ACCESS_ISSUER.replace(/\/$/,'');if(!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer))err('forbidden',403);
+ const jwt=req.headers.get('Cf-Access-Jwt-Assertion')||'';const parts=jwt.split('.');if(jwt.length>8192||parts.length!==3)err('forbidden',403);
+ try{
+ const decode=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const header=JSON.parse(new TextDecoder().decode(decode(parts[0]))),claims=JSON.parse(new TextDecoder().decode(decode(parts[1])));
+ if(header.alg!=='RS256'||claims.iss!==issuer||(!Number.isFinite(claims.exp)||claims.exp<Date.now()/1000)||(claims.nbf&&claims.nbf>Date.now()/1000)||!(Array.isArray(claims.aud)?claims.aud:[claims.aud]).includes(env.ACCESS_AUD)||!env.ADMIN_EMAILS.split(',').map(x=>x.trim()).includes(claims.email))err('forbidden',403);
+ const keys=await (await fetch(issuer+'/cdn-cgi/access/certs')).json();const jwk=keys.keys.find(k=>k.kid===header.kid);if(!jwk)err('forbidden',403);
+ const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+ if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))err('forbidden',403);return claims.email;
+ }catch{err('forbidden',403);}
+}
+export default {async fetch(req,env){
+ const url=new URL(req.url);let p;try{p=decodeURIComponent(url.pathname).replace(/\/{2,}/g,'/');}catch{return json({error:'invalid'},400);}let lang=req.headers.get('X-Studio-Language')||'en';if(!messages[lang])lang='en';
+ try{
+  if(p==='/admin'||p.startsWith('/admin/')){await admin(req,env);return env.ASSETS.fetch(req);}
+  if(!p.startsWith('/api/')) {
+   if(/\/notes\/lake-of-art-loch-of-memory\/(?:(?:slides|translations)\.json|media\/)/.test(p))return json({error:'unauthorized'},401);
+   return env.ASSETS.fetch(req);
+  } // Never gate the public site.
+  if(!env.DB)err('unavailable',503);
+  const q=(sql,...v)=>env.DB.prepare(sql).bind(...v), now=Math.floor(Date.now()/1000);
+  const one=(s,...v)=>q(s,...v).first(), all=async(s,...v)=>(await q(s,...v).all()).results;
+  const write=!['GET','HEAD'].includes(req.method);
+  let body={};
+  if(write){
+   if(req.headers.get('Origin')!==url.origin||req.headers.get('Sec-Fetch-Site')==='cross-site')err('forbidden',403);
+   if(!req.headers.get('Content-Type')?.startsWith('application/json'))err('invalid',415);
+   const reader=req.body?.getReader();let size=0,chunks=[];if(reader)for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>12000){await reader.cancel();err('invalid',413);}chunks.push(value);}
+   try{body=JSON.parse(new TextDecoder().decode(new Uint8Array(chunks.flatMap(v=>[...v]))));}catch{err('invalid');}if(!body||typeof body!=='object'||Array.isArray(body))err('invalid');
+  }
+  const local=env.LOCAL_DEV==='true'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+  async function rate(scope,id,limit,seconds){const bucket=Math.floor(now/seconds);const key=await hash(scope+':'+id+':'+bucket);const row=await q('INSERT INTO rate_limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count',key,now+seconds).first();if(row.count>limit)err('rate',429);}
+  if(write){await q('DELETE FROM rate_limits WHERE expires<?',now).run();await q('DELETE FROM sessions WHERE expires<?',now).run();if(!local&&!env.IP_SALT)err('unavailable',503);const ip=req.headers.get('CF-Connecting-IP')||'local';await rate('ip',await hash((env.IP_SALT||'local')+ip),80,60);}
+  const cookie=(req.headers.get('Cookie')||'').match(/(?:^|;\s*)__Host-studio=([a-f0-9]{64})(?:;|$)/);
+  const sessionHash=cookie?await hash(cookie[1]):'';
+  const user=sessionHash?await one('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.expires>? AND u.disabled=0',sessionHash,now):null;
+  const auth=()=>{if(!user)err('unauthorized',401);return user;};
+  const rules=()=>all('SELECT * FROM moderation_rules');
+  async function check(text,kind,visibility){const result=moderate(text,kind,await rules());if(result.status!=='approved')await q('INSERT INTO moderation_reviews VALUES(?,?,?,?,?,?,?)',crypto.randomUUID(),user?.id||null,kind,text,visibility,result.reason,now).run();if(result.status==='blocked')err('blocked',422);return result;}
+  async function profile(){const nickname=typeof body.nickname==='string'?body.nickname.trim():'';if([...nickname].length<2||[...nickname].length>24||/[<>\p{Cc}]/u.test(nickname)||!AVATARS.includes(body.avatar))err('invalid');const r=await check(nickname,'nickname','private');if(r.status!=='approved')err('pending',422);return {nickname,avatar:body.avatar};}
+  if(p==='/api/config'&&req.method==='GET')return json({avatars:AVATARS,turnstileSiteKey:env.TURNSTILE_SITE_KEY||null,registrationAvailable:local||Boolean(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET)});
+  if(p==='/api/me'&&req.method==='GET')return json({user:user?pub(user):null});
+  if(p==='/api/register'&&req.method==='POST'){
+   if(user)return json({user:pub(user)});await rate('register',req.headers.get('CF-Connecting-IP')||'local',5,3600);
+   if(!local){if(!env.TURNSTILE_SECRET||!body.turnstile)err('unavailable',503);const form=new FormData();form.set('secret',env.TURNSTILE_SECRET);form.set('response',body.turnstile);form.set('remoteip',req.headers.get('CF-Connecting-IP')||'');const result=await(await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:form})).json();if(!result.success||result.hostname!==url.hostname||result.action!=='register')err('forbidden',403);}
+   const data=await profile(),id=crypto.randomUUID();let created;
+   for(let i=0;i<8;i++){try{created={id,uid:uid(),...data};await q('INSERT INTO users(id,uid,nickname,avatar,created,updated) VALUES(?,?,?,?,?,?)',id,created.uid,data.nickname,data.avatar,now,now).run();break;}catch(e){if(!String(e).includes('UNIQUE'))throw e;created=null;}}
+   if(!created)err('unavailable',503);const secret=token();await q('INSERT INTO sessions VALUES(?,?,?)',await hash(secret),id,now+ttl).run();return json({user:pub(created)},201,{'Set-Cookie':`__Host-studio=${secret}; Path=/; Max-Age=${ttl}; HttpOnly; Secure; SameSite=Lax`});
+  }
+  if(p==='/api/profile'&&req.method==='PUT'){auth();await rate('profile',user.id,8,3600);const data=await profile();await q('UPDATE users SET nickname=?,avatar=?,updated=? WHERE id=?',data.nickname,data.avatar,now,user.id).run();return json({user:pub({...user,...data})});}
+  if(p==='/api/logout'&&req.method==='POST'){await q('DELETE FROM sessions WHERE hash=?',sessionHash).run();return json({ok:true},200,{'Set-Cookie':'__Host-studio=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax'});}
+  if(p.startsWith('/api/admin/')){
+   const email=await admin(req,env);
+   if(p==='/api/admin/review'&&req.method==='GET')return json({comments:await all('SELECT c.*,u.uid,u.nickname FROM comments c JOIN users u ON u.id=c.user_id ORDER BY c.created DESC LIMIT 200'),reviews:await all('SELECT * FROM moderation_reviews ORDER BY created DESC LIMIT 100'),rules:[...new Map([...defaults,...await rules()].map(r=>[r.id,r])).values()]});
+   if(p==='/api/admin/comment'&&req.method==='PUT'){
+    if(!['approved','removed'].includes(body.status))err('invalid');const c=await one('SELECT * FROM comments WHERE id=?',body.id);if(!c)err('invalid');
+    // Approval never changes visibility. A private message stays private forever.
+    await env.DB.batch([q('UPDATE comments SET status=?,updated=? WHERE id=?',body.status,now,c.id),q('INSERT INTO moderation_audit VALUES(?,?,?,?,?)',crypto.randomUUID(),email,c.id,body.status,now)]);return json({ok:true});
+   }
+   if(p==='/api/admin/rule'&&req.method==='DELETE'){
+    if(!/^[a-z0-9-]{1,64}$/.test(body.id))err('invalid');await env.DB.batch([q('DELETE FROM moderation_rules WHERE id=?',body.id),q('INSERT INTO moderation_audit VALUES(?,?,?,?,?)',crypto.randomUUID(),email,body.id,'reset-rule',now)]);return json({ok:true});
+   }
+   if(p==='/api/admin/rule'&&req.method==='PUT'){
+    if(!/^[a-z0-9-]{1,64}$/.test(body.id)||typeof body.pattern!=='string'||!body.pattern.trim()||body.pattern.length>160||!['block','review'].includes(body.action)||!['en','fr','zh','ja','mixed'].includes(body.language))err('invalid');
+    // Avoid accepting arbitrary regular expressions from the browser: rules are literal terms.
+    let pattern=normalize(body.pattern.trim()).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    if(['en','fr'].includes(body.language))pattern='(?<![\\p{Script=Latin}\\p{N}])'+pattern+'(?![\\p{Script=Latin}\\p{N}])';
+    await q('INSERT INTO moderation_rules VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET pattern=excluded.pattern,action=excluded.action,enabled=excluded.enabled,language=excluded.language',body.id,body.language,pattern,body.action,body.enabled===false?0:1).run();await q('INSERT INTO moderation_audit VALUES(?,?,?,?,?)',crypto.randomUUID(),email,body.id,'rule',now).run();return json({ok:true});
+   }err('invalid',404);
+  }
+  if(p==='/api/slide-translations'&&req.method==='GET'){auth();return protectedAsset(env,new Request(new URL('/notes/lake-of-art-loch-of-memory/translations.json',req.url)));}
+  if(p==='/api/slides'&&req.method==='GET'){auth();return protectedAsset(env,new Request(new URL('/notes/lake-of-art-loch-of-memory/slides.json',req.url)));}
+  if(p==='/api/media'&&req.method==='GET'){auth();const file=url.searchParams.get('file')||'';if(!/^[a-f0-9]{16}\.(?:png|jpg|jpeg)$/.test(file))err('invalid');return protectedAsset(env,new Request(new URL('/notes/lake-of-art-loch-of-memory/media/'+file,req.url)));}
+  if(p==='/api/presentation'&&req.method==='GET'){auth();return json({id:WORK,slides:12,likes:(await one('SELECT COUNT(*) AS n FROM presentation_likes WHERE presentation=?',WORK)).n,liked:Boolean(await one('SELECT 1 FROM presentation_likes WHERE presentation=? AND user_id=?',WORK,user.id))});}
+  if(p==='/api/presentation/like'&&req.method==='PUT'){auth();await rate('like',user.id,40,60);if(typeof body.liked!=='boolean')err('invalid');if(body.liked)await q('INSERT OR IGNORE INTO presentation_likes VALUES(?,?,?)',WORK,user.id,now).run();else await q('DELETE FROM presentation_likes WHERE presentation=? AND user_id=?',WORK,user.id).run();return json({ok:true});}
+  if(p==='/api/comments'&&req.method==='GET'){
+   auth();let slide=url.searchParams.get('slide');if(slide&&!/^([1-9]|1[0-2])$/.test(slide))err('invalid');const order=url.searchParams.get('sort')==='oldest'?'ASC':'DESC';
+   const rows=await all(`SELECT c.id,c.slide,c.parent_id,c.body,c.created,u.nickname,u.avatar,u.uid,t.nickname AS target_nickname,(SELECT COUNT(*) FROM comment_likes l WHERE l.comment_id=c.id) AS likes,EXISTS(SELECT 1 FROM comment_likes l WHERE l.comment_id=c.id AND l.user_id=?) AS liked FROM comments c JOIN users u ON c.user_id=u.id LEFT JOIN users t ON c.target_id=t.id WHERE c.presentation=? AND c.visibility='public' AND c.status='approved' AND (c.parent_id IS NULL OR EXISTS(SELECT 1 FROM comments parent WHERE parent.id=c.parent_id AND parent.visibility='public' AND parent.status='approved')) ${slide?'AND c.slide=?':''} ORDER BY c.created ${order} LIMIT 200`,user.id,WORK,...(slide?[Number(slide)]:[]));return json({comments:rows});
+  }
+  if(p==='/api/comments'&&req.method==='POST'){
+   auth();await rate('comment',user.id,6,60);if(typeof body.text!=='string'||!['private','public'].includes(body.visibility)||!Number.isInteger(body.slide)||body.slide<1||body.slide>12)err('invalid');const text=body.text.trim();if(!text||[...text].length>280||/[\p{Cc}&&[^\n]]/v.test(text))err('invalid');
+   let parent=null,target=null;if(body.parent){if(body.visibility!=='public')err('invalid');const row=await one("SELECT * FROM comments WHERE id=? AND presentation=? AND status='approved' AND visibility='public'",body.parent,WORK);if(!row)err('invalid');parent=row.parent_id||row.id;target=row.user_id;const root=await one("SELECT * FROM comments WHERE id=? AND status='approved' AND visibility='public'",parent);if(!root||root.slide!==body.slide)err('invalid');}
+   const fingerprint=await hash(JSON.stringify([normalize(text),body.slide,body.visibility,parent,Math.floor(now/86400)]));if(await one('SELECT id FROM comments WHERE user_id=? AND fingerprint=?',user.id,fingerprint))err('duplicate',409);
+   const result=await check(text,'comment',body.visibility),id=crypto.randomUUID();await q('INSERT INTO comments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',id,WORK,body.slide,user.id,parent,target,text,body.visibility,result.status,fingerprint,now,now).run();return json({id,status:result.status,visibility:body.visibility},201);
+  }
+  const like=p.match(/^\/api\/comments\/([a-f0-9-]+)\/like$/);
+  if(like&&req.method==='PUT'){auth();await rate('like',user.id,40,60);if(typeof body.liked!=='boolean')err('invalid');if(!await one("SELECT id FROM comments WHERE id=? AND presentation=? AND visibility='public' AND status='approved'",like[1],WORK))err('invalid');if(body.liked)await q('INSERT OR IGNORE INTO comment_likes VALUES(?,?,?)',like[1],user.id,now).run();else await q('DELETE FROM comment_likes WHERE comment_id=? AND user_id=?',like[1],user.id).run();return json({ok:true});}
+  err('invalid',404);
+ }catch(e){const code=e.code||(String(e).includes('UNIQUE constraint failed: comments')?'duplicate':'unavailable');return json({error:code,message:messages[lang][code]||messages[lang].unavailable},e.status||(code==='duplicate'?409:503));}
+}};

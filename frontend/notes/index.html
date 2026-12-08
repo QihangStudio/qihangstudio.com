@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Solutions — Qihang Studio</title>
-  <meta name="description" data-i18n-content="meta.description" content="Essays, reflections, and fragments on art, perception, and the ways we understand the world." />
+  <title>Personal Notes — Qihang Studio</title>
+  <meta name="description" data-i18n-content="notes.subtitle" content="Essays, reflections, and fragments on art, perception, and the ways we understand the world." />
   <script src="../assets/theme-init.js">
 </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,17 +13,13 @@
   <link rel="stylesheet" href="../assets/site.css">
   <link rel="stylesheet" href="../assets/notes.css">
   <link rel="stylesheet" href="../assets/pages.css">
-  <link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="../assets/brand/favicon-16.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="../assets/brand/apple-touch-icon.png">
-<meta http-equiv="refresh" content="0;url=../about/index.html#personal-notes">
+  <link rel="stylesheet" href="../assets/notes-landing.css">
   <link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../assets/brand/favicon-16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/brand/apple-touch-icon.png">
 </head>
-<body class="notes-page solutions-page">
+<body class="notes-page notes-landing-page">
   <div class="scroll-rail" id="scrollRail" aria-hidden="true"><div class="scroll-thumb"></div></div>
   <header class="site-header">
     <div class="header-inner">
@@ -32,7 +28,7 @@
         <nav aria-label="Primary navigation" data-i18n-aria-label="nav.label">
           <a href="../solutions/index.html" data-i18n="nav.solutions">Solutions</a>
           <a href="../gallery/index.html" data-i18n="nav.gallery">Gallery</a>
-          <a href="../about/index.html" data-i18n="nav.about">About</a>
+          <a href="./index.html" data-i18n="nav.notes" aria-current="page">Notes</a><a href="../about/index.html" data-i18n="nav.about">About</a>
         </nav>
         <div class="appearance">
           <button
@@ -110,9 +106,41 @@
       </div>
     </div>
   </header>
-  <nav class="mobile-page-nav" aria-label="Primary navigation" data-i18n-aria-label="nav.label"><a href="../solutions/index.html" data-i18n="nav.solutions">Solutions</a><a href="../gallery/index.html" data-i18n="nav.gallery">Gallery</a><a href="../about/index.html" data-i18n="nav.about">About</a></nav>
-  <nav class="mobile-page-nav" aria-label="Primary navigation" data-i18n-aria-label="nav.label"><a href="../solutions/index.html" data-i18n="nav.solutions">Solutions</a><a href="../gallery/index.html" data-i18n="nav.gallery">Gallery</a><a href="../about/index.html" data-i18n="nav.about">About</a></nav>
-<main class="notes-main" id="top"><h1 data-i18n="notes.heading">Personal Notes.</h1><p><a class="notes-back" href="../about/index.html#personal-notes" data-i18n="notes.back">Back to Personal Notes</a></p></main>
+  <nav class="mobile-page-nav" aria-label="Primary navigation" data-i18n-aria-label="nav.label"><a href="../solutions/index.html" data-i18n="nav.solutions">Solutions</a><a href="../gallery/index.html" data-i18n="nav.gallery">Gallery</a><a href="./index.html" data-i18n="nav.notes" aria-current="page">Notes</a><a href="../about/index.html" data-i18n="nav.about">About</a></nav>
+<main class="notes-main notes-landing-main" id="top">
+  <section class="notes-content" id="personal-notes" aria-labelledby="personal-notes-title">
+    <header class="notes-heading"><h1 id="personal-notes-title" data-i18n="notes.nav">Personal Notes</h1><p data-i18n="notes.subtitle">Essays, reflections, and fragments on art, perception, and the ways we understand the world.</p></header>
+
+    <section class="interactive-notes" aria-label="Interactive notes" data-i18n-aria-label="notes.interactiveGroup">
+      <a class="interactive-card interactive-card-featured" href="lake-of-art-loch-of-memory/index.html">
+        <img src="previews/geometric-lake.png" alt="" loading="eager" decoding="async">
+        <span class="interactive-card-label" data-i18n="notes.interactive">INTERACTIVE NOTE</span>
+        <h2 lang="en">Lake of Art,<br>Loch of Memory</h2><span class="interactive-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
+      </a>
+      <article class="interactive-card interactive-card-future" aria-disabled="true"><img src="previews/folded-mountains.png" alt="" loading="lazy" decoding="async"><span class="interactive-card-label" data-i18n="notes.interactive">INTERACTIVE NOTE</span><h2 data-i18n="notes.coming">Coming Soon</h2></article>
+      <article class="interactive-card interactive-card-future" aria-disabled="true"><img src="previews/floating-forms.png" alt="" loading="lazy" decoding="async"><span class="interactive-card-label" data-i18n="notes.interactive">INTERACTIVE NOTE</span><h2 data-i18n="notes.coming">Coming Soon</h2></article>
+      <article class="interactive-card interactive-card-future" aria-disabled="true"><img src="previews/layered-ripples.png" alt="" loading="lazy" decoding="async"><span class="interactive-card-label" data-i18n="notes.interactive">INTERACTIVE NOTE</span><h2 data-i18n="notes.coming">Coming Soon</h2></article>
+    </section>
+<section aria-label="Article index" data-i18n-aria-label="notes.index">
+  <ol class="notes-list collection-list">
+    <li class="notes-collection" id="me-and-art">
+      <h3 class="collection-heading accordion-heading"><button class="collection-toggle" id="artCollectionToggle" type="button" aria-expanded="false" aria-controls="artCollectionPanel"><span class="note-number">01</span><span data-i18n="notes.collection">Lake of Art, Loch of Memory</span><span class="collection-indicator" aria-hidden="true">+</span></button></h3>
+      <div class="collection-panel" id="artCollectionPanel" hidden><div>
+      <ol class="collection-essays">
+        <li><a class="note-entry" href="../notes/before-the-next-stroke/index.html"><h4 data-i18n="notes.stroke">Before the Next Stroke</h4><span class="note-meta"><span data-i18n="notes.personal">Personal Essay</span><time datetime="2026">2026</time></span><span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></a></li>
+        <li><a class="note-entry" href="../notes/within-the-mist/index.html"><h4 data-i18n="notes.mist">Within the Mist</h4><span class="note-meta"><span data-i18n="notes.personal">Personal Essay</span><time datetime="2026">2026</time></span><span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></a></li>
+        <li><a class="note-entry" href="../notes/falling-into-the-oceanic-expanse-of-memory/index.html"><h4 data-i18n="notes.memory">Falling into the Oceanic Expanse of Memory</h4><span class="note-meta"><span data-i18n="notes.personal">Personal Essay</span><time datetime="2026">2026</time></span><span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></a></li>
+        <li><a class="note-entry" href="../notes/the-signifiers-here-are-chained/index.html"><h4 data-i18n="notes.signifiers">The Signifiers Here are Chaîned</h4><span class="note-meta"><span data-i18n="notes.personal">Personal Essay</span><time datetime="2026">2026</time></span><span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></a></li>
+        <li><a class="note-entry" href="../notes/though-the-past-leaves-a-trail-the-future-wears-a-veil/index.html"><h4 data-i18n="notes.trail">Though the Past Leaves a Trail, the Future Wears a Veil</h4><span class="note-meta"><span data-i18n="notes.personal">Personal Essay</span><time datetime="2026">2026</time></span><span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></a></li>
+        <li><a class="note-entry" href="../notes/whither-shall-my-next-stroke-fall/index.html"><h4 data-i18n="notes.nextStroke">Whither Shall My Next Stroke Fall?</h4><span class="note-meta"><span data-i18n="notes.personal">Personal Essay</span><time datetime="2026">2026</time></span><span class="note-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></a></li>
+        <li class="coming-soon"><span data-i18n="notes.coming">Coming Soon</span></li>
+      </ol></div></div>
+    </li>
+    <li class="collection-heading coming-soon"><span class="note-number">02</span><h3 data-i18n="notes.coming">Coming Soon</h3></li>
+  </ol>
+</section>
+  </section>
+</main>
   <div class="section">
     <footer>
       <span>© 2026 Qihang Studio</span>
@@ -129,6 +157,9 @@
     </footer>
   </div>
 
+  <script src="../assets/about.js"></script>
+  <script src="../assets/notes-landing.js"></script>
   <script src="../assets/site.js"></script>
+  <script type="module" src="../assets/interactive/identity.js"></script>
 </body>
 </html>

@@ -1,0 +1,8 @@
+# LOCAL example only; use wrangler --var LOCAL_DEV:true on loopback for development.
+# Do not set LOCAL_DEV=true in production.
+IP_SALT=replace-with-long-random-secret
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET=
+ACCESS_ISSUER=
+ACCESS_AUD=
+ADMIN_EMAILS=

@@ -165,3 +165,55 @@ Next steps:
 - refine histogram composition
 - improve responsive layout
 - begin Solutions / Gallery page structure
+
+## 2026-12-07
+
+Catch-up record of work since the previous log entry, followed by the current folder organization and validation.
+
+### Personal Notes and Gallery
+
+- Moved Personal Notes from About to `/notes/`, preserving the creator introduction and existing essay routes. Added Notes to the existing navigation.
+- Published essays 05 and 06 in English, Simplified/Traditional Chinese, Japanese and French. Preserved source paragraph order, Chinese two-character indentation and justified body text.
+- Set English/French bylines to Qihang. Applied italics to the final quotation in all five versions of essay 06.
+- Extended the existing Chinese fallback font character coverage without changing the chosen body font.
+- Refined Notes cards against the supplied reference and generated four independent geometric previews; Gallery artwork is no longer used for those cards.
+- Added Gallery category filtering and grid/list views, filled 16:9 previews, full-image viewing, and logo-coordinated colors.
+- Made Notes navigation explicitly target `index.html` for direct local-file compatibility.
+
+### Interactive Note: Lake of Art, Loch of Memory
+
+- Reconstructed 12 PPTX slides as editable browser objects, preserving source text, images/crops, geometry and object bounds. Added localized text, Fade/Morph-like transitions, click groups, keyboard/swipe navigation, progress, effect playback and deep links.
+- Used the original PPTX, silent 53.13-second MP4 and speaker script for inspection; original production files were not published or modified.
+- Added the existing twelve geometric avatars, Unicode nicknames, unique eight-digit server-generated UIDs and hashed server-side sessions with HttpOnly/Secure/SameSite cookies.
+- Added work Likes, independent comment Likes, two-level replies, sharing and a bottom composer. Private feedback is the default and is excluded from public feeds and counts, including after administrative approval.
+- Kept ordinary website pages public. Only the interactive experience and its data/media require a visitor session. Login appears after the language selector.
+- Added server-side Unicode/evasion normalization, language-aware severe-abuse matching, contextual review, moderation queues, configurable rules, duplicate checks, rate limits and production Turnstile verification.
+- Protected administration with verified Cloudflare Access JWT signature, issuer, audience, expiry and owner allowlist. No visitor UID or frontend password grants admin access.
+- Added Worker/D1 configuration, two migrations, local tooling, secret examples and deployment handoff documentation. Production bindings/resources have not been created or migrated.
+
+### Folder organization
+
+- Consolidated browser modules in `frontend/assets/interactive/`: `identity.js`, `copy.js`, `note.js`, `admin.js`, `styles.css`.
+- Moved presentation sources into `private/interactive-notes/lake-of-art-loch-of-memory/`; kept original PPTX, MP4 and DOCX filenames.
+- Moved the extractor to `tools/interactive-notes/extract_lalm.py`; source/output paths are based on the repository root rather than the current shell directory.
+- Preserved public URLs, extracted media locations, Worker entry point and D1 migration paths. Updated imports, HTML references, README and backend handoff documentation.
+- Kept dependencies and emulator state in their conventional ignored locations. Added static-asset source-file exclusions; retained unrelated working files.
+
+### Validation and remaining setup
+
+- Eight automated test groups passed: multilingual moderation/benign phrases, public access boundaries, sessions/UIDs, Likes, replies/private isolation, CSRF/rate/field checks, signed/forged admin JWTs, encoded-path protections, and presentation/avatar manifests.
+- Both migrations applied to an existing and a fresh local D1 environment. No production database was touched.
+- Browser checks covered all 12 slides and five languages at 320–1920px widths, two independent cookie sessions, same-nickname/different-UID replies, draft preservation, profile updates, logout/public browsing and theme/language persistence.
+- Checked mobile comment-sheet and desktop composer placement. Real iPhone/iPad keyboard behavior, native share targets, production Turnstile and actual Cloudflare Access still require staging/device checks.
+- The embedded browser denied native fullscreen; error handling was verified, successful real-device fullscreen was not claimed.
+- Morph matching, translated line wrapping and missing Aptos/Calibri metrics remain approximations; perfect PowerPoint equivalence is not claimed. Artwork rights/attribution need owner review before public deployment.
+- No commit, push or deployment performed.
+
+## 2026-12-08
+
+### Interactive Note opening layout
+
+- Fixed a progressive-loading issue: essential interactive-page CSS was only injected by the identity ES module. A direct file preview could block that module and leave the title behind the fixed header with an effectively blank page.
+- Added direct stylesheet links to the interactive and admin document heads; kept identity-module CSS loading as a deduplicated fallback for other public pages.
+- Added readable static Login/title content and a localized classic-script explanation for `file://` previews. No guest session is simulated and the authentication requirement is not bypassed.
+- Verified the HTTP login gate clears the header, then registered a local test visitor and confirmed the presentation renders after Login. Direct file rendering could not be visually checked because the browser tool disallows the file protocol; stylesheet paths and fallback markup were checked directly.

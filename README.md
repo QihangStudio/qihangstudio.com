@@ -26,25 +26,32 @@ The visual system is built around:
 
 The goal is to keep the site calm, precise, and visual — somewhere between a personal portfolio, a research studio, and an editorial publication.
 
-## Tech
+## Architecture and directories
 
-The current prototype is built with:
+- `frontend/` — public HTML, CSS, vanilla JavaScript and website assets; Cloudflare Static Assets root.
+- `frontend/assets/interactive/` — visitor identity, presentation, comments, administration and localized interface modules.
+- `frontend/notes/` — Personal Notes index, written essays and the interactive presentation route.
+- `backend/` — Cloudflare Worker API, moderation policy, D1 migrations and [implementation/setup documentation](backend/README.md).
+- `tests/` — local API, privacy, moderation and presentation-manifest tests.
+- `tools/interactive-notes/` — source extraction utilities, not part of the deployed website.
+- `private/` — ignored manuscripts and production sources, including `interactive-notes/lake-of-art-loch-of-memory/`; never deployed.
+- `data-solutions/` — existing data-analysis working files.
+- `node_modules/`, `.wrangler/` — ignored dependencies and local development state.
 
-- HTML
-- CSS
-- JavaScript
+## Local development
 
-The site may later migrate to:
+```sh
+npm ci
+npm run db:local
+npm run dev -- --var LOCAL_DEV:true
+npm test
+```
 
-- Next.js
-- React
-- TypeScript
+Use the HTTP development server for interactive features. A direct `file://` preview only supports static content. Ordinary pages stay public; visitor Login is required only for the interactive experience.
 
 ## Status
 
-**Work in progress.**
-
-The homepage is currently being developed first. Project pages, gallery content, multilingual routing, and the final site structure will be added gradually.
+Personal Notes, multilingual essays, Gallery and the local interactive-note implementation are present. Production D1, Turnstile and Cloudflare Access setup remains required before the interactive backend is deployed. The exact setup, tests and known fidelity limits are documented in [backend/README.md](backend/README.md). Development history is recorded in [DEVLOG.md](DEVLOG.md).
 
 ## Repository
 

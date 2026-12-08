@@ -2,6 +2,17 @@
   "name": "qihangstudio",
   "compatibility_date": "2026-10-20",
   "assets": {
-    "directory": "./frontend"
-  }
+    "directory": "./frontend",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "main": "backend/worker.mjs",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "studio",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "backend/migrations"
+    }
+  ]
 }

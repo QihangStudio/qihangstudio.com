@@ -1,0 +1,13 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE users(id TEXT PRIMARY KEY, uid TEXT NOT NULL UNIQUE CHECK(length(uid)=8 AND uid NOT GLOB '*[^0-9]*'), nickname TEXT NOT NULL, avatar TEXT NOT NULL, disabled INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE TABLE sessions(hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
+CREATE INDEX sessions_expiry ON sessions(expires);
+CREATE TABLE presentation_likes(presentation TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id), created INTEGER NOT NULL, PRIMARY KEY(presentation,user_id));
+CREATE TABLE comments(id TEXT PRIMARY KEY, presentation TEXT NOT NULL, slide INTEGER NOT NULL CHECK(slide BETWEEN 1 AND 12), user_id TEXT NOT NULL REFERENCES users(id), parent_id TEXT REFERENCES comments(id), target_id TEXT REFERENCES users(id), body TEXT NOT NULL, visibility TEXT NOT NULL CHECK(visibility IN ('public','private')), status TEXT NOT NULL CHECK(status IN ('approved','pending','removed')), fingerprint TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX comment_feed ON comments(presentation,visibility,status,slide,created);
+CREATE INDEX comment_duplicates ON comments(user_id,fingerprint,created);
+CREATE TABLE comment_likes(comment_id TEXT NOT NULL REFERENCES comments(id), user_id TEXT NOT NULL REFERENCES users(id), created INTEGER NOT NULL, PRIMARY KEY(comment_id,user_id));
+CREATE TABLE moderation_rules(id TEXT PRIMARY KEY, language TEXT NOT NULL, pattern TEXT NOT NULL, action TEXT NOT NULL CHECK(action IN ('block','review')), enabled INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE moderation_reviews(id TEXT PRIMARY KEY, user_id TEXT REFERENCES users(id), kind TEXT NOT NULL, content TEXT NOT NULL, visibility TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE moderation_audit(id TEXT PRIMARY KEY, admin TEXT NOT NULL, target TEXT NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE rate_limits(key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);

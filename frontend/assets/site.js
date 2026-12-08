@@ -1,3 +1,7 @@
+// Preserve legacy Personal Notes links after the section migration.
+if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#personal-notes') {
+  location.replace(new URL(location.protocol === 'file:' ? '../notes/index.html' : '../notes/', location.href));
+}
     // ---------------------------------------------------------------
     // Local copy for the shared interface. Only marked text is replaced.
     // Titles share one phrase sequence so source spans cannot split a phrase.
@@ -491,6 +495,31 @@
 };
     Object.entries(galleryToolbarTranslations).forEach(([language, copy]) => Object.assign(galleryTranslations[language], copy));
     Object.entries(galleryTranslations).forEach(([language, copy]) => Object.assign(translations[language], copy));
+    const newEssayTitles = {
+  "en": {
+    "notes.trail": "Though the Past Leaves a Trail, the Future Wears a Veil",
+    "notes.nextStroke": "Whither Shall My Next Stroke Fall?"
+  },
+  "zh": {
+    "notes.trail": "纵使万迹皆可循，唯有前路渺如霭",
+    "notes.nextStroke": "吾之落笔在何方？"
+  },
+  "zh-Hant": {
+    "notes.trail": "縱使萬跡皆可循，唯有前路渺如靄",
+    "notes.nextStroke": "吾之落筆在何方？"
+  },
+  "ja": {
+    "notes.trail": "過ぎし日には跡があれど、行く先は靄に包まれて",
+    "notes.nextStroke": "私の次の一筆は、どこへ？"
+  },
+  "fr": {
+    "notes.trail": "Le passé laisse des traces, l’avenir demeure voilé",
+    "notes.nextStroke": "Où se posera mon prochain trait ?"
+  }
+};
+    Object.entries(newEssayTitles).forEach(([language, copy]) => Object.assign(translations[language], copy));
+    const notesNavigationCopy = {"en": {"nav.notes": "Notes", "notes.interactive": "INTERACTIVE NOTE", "notes.interactiveGroup": "Interactive notes"}, "zh": {"nav.notes": "札记", "notes.interactive": "交互札记", "notes.interactiveGroup": "交互札记"}, "zh-Hant": {"nav.notes": "札記", "notes.interactive": "互動札記", "notes.interactiveGroup": "互動札記"}, "ja": {"nav.notes": "ノート", "notes.interactive": "インタラクティブノート", "notes.interactiveGroup": "インタラクティブノート"}, "fr": {"nav.notes": "Notes", "notes.interactive": "NOTE INTERACTIVE", "notes.interactiveGroup": "Notes interactives"}};
+    Object.entries(notesNavigationCopy).forEach(([language, copy]) => Object.assign(translations[language], copy));
     const LANGUAGE_STORAGE_KEY = 'qihangstudio-language';
     const languageTags = { en: 'en', zh: 'zh-CN', 'zh-Hant': 'zh-Hant', ja: 'ja', fr: 'fr' };
     let currentLanguage = 'en';
