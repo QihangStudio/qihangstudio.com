@@ -78,9 +78,9 @@ References: [noble-hashes](https://github.com/paulmillr/noble-hashes), [OWASP pa
 
 ## 7. Email provider status and exact setup
 
-Resend remains the default supported transport. Optional `EMAIL_PROVIDER=cloudflare` uses the documented native structured `env.EMAIL.send()` transport. Both transports have mocked contract tests; actual recipient delivery was **not** tested.
+The active repository configuration now uses **Cloudflare Email Sending**, sender `Qihang Studio <accounts@qihangstudio.com>`, and the native `EMAIL` binding. The owner reports domain onboarding complete and confirms Workers Free, which restricts delivery to verified destinations. See [current integration, tests and controlled real-test procedure](EMAIL-SENDING.md). Resend is an explicit alternative only, with no automatic fallback. Historical setup instructions below remain for reference; actual recipient delivery has **not** been tested.
 
-Cloudflare Email Sending is available through a Workers binding. Arbitrary public recipients require an appropriate paid plan; the free plan is restricted to verified destinations. This repository currently has no native email binding or onboarded sender configuration, so availability/provisioning for the owner's account is not asserted. See [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) and [native send API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/).
+Cloudflare Email Sending is available through a Workers binding. Arbitrary public recipients require an appropriate paid plan; the free plan is restricted to verified destinations. The repository now declares the sender-restricted native binding; production deployment and unrestricted sending allowance remain pending. See [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) and [native send API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/).
 
 Choose one provider before a separately authorized staging/production deployment:
 

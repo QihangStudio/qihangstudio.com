@@ -11,3 +11,12 @@ const warnings={en:['This submission contains severe abuse or a prohibited ident
 for(const [language,values] of Object.entries(warnings))Object.assign(accountCopy[language],Object.fromEntries(['warningBlocked','warningRate','warningInvalid','warningForbidden'].map((key,i)=>[key,values[i]])));
 
 for(const [language,text] of Object.entries({en:'Verify your email to create a permanent account. You can also continue as a guest.',zh:'验证邮箱后即可创建永久账户，你也可以选择以访客身份继续。','zh-Hant':'驗證電子郵件後即可建立永久帳戶，你也可以選擇以訪客身分繼續。',ja:'メールを確認すると正式アカウントが作成されます。ゲストとして続けることもできます。',fr:'Vérifiez votre adresse pour créer un compte permanent. Vous pouvez aussi continuer comme invité.'}))accountCopy[language].signupInstructions=text;
+
+const registrationCopy={
+ en:{registrationClosed:'Permanent registration is currently limited to the creator. Please continue as a guest.',creatorSignup:'Creator registration',creatorUpgrade:'Creator account upgrade'},
+ zh:{registrationClosed:'永久账户暂仅向创作者开放，请以访客身份继续。',creatorSignup:'创作者注册',creatorUpgrade:'创作者账户升级'},
+ 'zh-Hant':{registrationClosed:'永久帳戶暫僅向創作者開放，請以訪客身分繼續。',creatorSignup:'創作者註冊',creatorUpgrade:'創作者帳戶升級'},
+ ja:{registrationClosed:'現在、永続アカウントの登録は作者のみ利用できます。ゲストとして続けてください。',creatorSignup:'作者の登録',creatorUpgrade:'作者アカウントへの移行'},
+ fr:{registrationClosed:'Les comptes permanents sont actuellement réservés au créateur. Continuez comme invité.',creatorSignup:'Inscription du créateur',creatorUpgrade:'Conversion du compte du créateur'}
+};
+for(const [language,values] of Object.entries(registrationCopy))Object.assign(accountCopy[language],values);

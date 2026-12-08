@@ -260,3 +260,25 @@ Separated explicit user/moderator/admin/owner roles from account type and public
 Official comment creation/editing/approval/removal remains owner-authorized, moderated and audited to the actual Access operator, separate from system authorship. Added a restrained five-language Official badge and optional own-profile Owner label while preserving the avatar/nickname/chevron header and exact three-action dropdown. No announcements, feeds, dashboards or official sample content were seeded.
 
 47 automated tests pass; an additional isolated native workerd D1 test passed bootstrap/audit transactions. Local migration, data-count/foreign-key checks and dry-run build passed. Browser guest/deep-link/public-access/admin-denial/menu checks passed at all nine widths. Real Owner email/Access setup, actual bootstrap and real official publishing remain unperformed. Remote database remains unchanged on migrations 0001/0002. No commit, push or deployment. Full setup and authorization model: backend/OFFICIAL-IDENTITIES.md; resumable state: PROJECT_PROGRESS.md.
+
+
+## 2026-12-08 — Native Cloudflare authentication email
+
+Integrated the already-activated sending domain through sender-restricted EMAIL binding, explicit cloudflare provider, accounts@qihangstudio.com and canonical origin. Added five-language responsive HTML/text verification and recovery emails. No automatic Resend fallback; retained explicit alternative adapter and existing account security/UID/upgrade semantics.
+
+51 automated tests passed with captured native mail; isolated native workerd/D1/email simulation passed upgrade, verification and reset. Dry-run build passed. Real delivery remains untested and unauthorized. Owner confirmed Workers Free: verified-destination-only sending and the password CPU budget remain production blockers. Added controlled remote-binding test preparation without running it, current email handoff, and PROJECT_PROGRESS update. No remote D1 changes, Owner bootstrap, deployment, commit or push.
+
+
+## 2026-12-08 — Turnstile inspection and official dummy-key testing
+
+Confirmed site-key handoff through public /api/config, secret-only server binding, required production IP_SALT, and server Siteverify calls for Guest/Permanent signup. Added exact setup handoff and four passing isolated test groups. Six real official Siteverify dummy-key tests passed fail-closed assertions for both routes: official pass response lacks required action and remains rejected; failing/spent keys also rejected. Positive registration (201/202) is separately tested with explicitly mocked production-compatible metadata. No application bypass or validation changes; no production secrets, real mail, remote D1 writes, deployment, commit or push.
+
+
+## 2026-12-08 — Owner-only permanent registration with Guest access
+
+Added safe-default owner-only server policy covering signup, guest upgrades and pending verification links, with normalized configured Owner email. Preserved Guest and secure separate reserved-UID bootstrap. Updated five-language registration/upgrade labels and public policy flag without exposing Owner email. Four new policy test groups pass; generic historical fixtures explicitly select open registration. See backend/OWNER-AND-GUEST.md and PROJECT_PROGRESS.md. Local implementation only: no remote configuration/database mutation, email delivery, bootstrap, deployment, commit or push.
+
+
+## 2026-12-08 — Preserve Dashboard variables during future deployments
+
+Added keep_vars=true and explicitly mirrored the existing custom domain, workers.dev and preview state after read-only API verification. Confirmed encrypted Turnstile/IP Secrets, exact D1/assets/Cron and current/previous version bindings. Stopped deploy had no version/deployment write; earlier successful production version is real and later Dashboard edits retain its script etag. Current production lacks EMAIL/four local vars/Owner email; remote schema remains 0001/0002, blocking latest backend deployment until separately authorized migrations. Local dry-run passes; no claim that dry-run verifies remote warning disappearance. Added backend/DEPLOYMENT-SAFETY.md and updated PROJECT_PROGRESS.md. No remote changes, commit, push or deployment.

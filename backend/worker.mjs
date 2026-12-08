@@ -3,7 +3,7 @@ import {accessOperator,requirePermission} from './permissions.mjs';
 import {privilegedRoutes} from './privileged.mjs';
 import {lifecycleCopy} from '../frontend/assets/interactive/lifecycle-copy.js';
 import {createGuest,expireGuests,activityStatement} from './identities.mjs';
-import {accountRoutes,credentialInfo,emailAvailable} from './accounts.mjs';
+import {accountRoutes,credentialInfo,emailAvailable,permanentRegistration} from './accounts.mjs';
 import {accountCopy} from '../frontend/assets/interactive/account-copy.js';
 import {submitComment} from './submissions.mjs';
 import {moderate,normalize,defaults} from './moderation.mjs';
@@ -49,7 +49,7 @@ export default {async scheduled(event,env){if(!env.DB)throw new Error('Missing D
 
   async function challenge(){if(!local){if(!env.TURNSTILE_SECRET||!body.turnstile)err('unavailable',503);const form=new FormData();form.set('secret',env.TURNSTILE_SECRET);form.set('response',body.turnstile);form.set('remoteip',req.headers.get('CF-Connecting-IP')||'');const result=await(await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:form})).json();if(!result.success||result.hostname!==url.hostname||result.action!=='register')err('forbidden',403);}}
   const accountResult=await accountRoutes({p,req,env,body,user,one,q,rate,now,hash,token,profile,json,local,challenge,sessionHash,lang});if(accountResult)return accountResult;
-  if(p==='/api/config'&&req.method==='GET')return json({avatars:AVATARS,turnstileSiteKey:env.TURNSTILE_SITE_KEY||null,registrationAvailable:local||Boolean(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET),emailAvailable:emailAvailable(env,local)});
+  if(p==='/api/config'&&req.method==='GET')return json({avatars:AVATARS,turnstileSiteKey:env.TURNSTILE_SITE_KEY||null,permanentRegistration:permanentRegistration(env),registrationAvailable:local||Boolean(env.TURNSTILE_SITE_KEY&&env.TURNSTILE_SECRET),emailAvailable:emailAvailable(env,local)});
   if(p==='/api/me'&&req.method==='GET')return json({user:await credentialInfo(one,user)});
   if(p==='/api/register'&&req.method==='POST'){
    if(user)return json({user:await credentialInfo(one,user)});await rate('register',req.headers.get('CF-Connecting-IP')||'local',5,3600);

@@ -1,7 +1,10 @@
 import {permanentUid,touchGuest} from './identities.mjs';
 import {passwordHash,passwordVerify,validPassword} from './passwords.mjs';
 import {accountCopy} from '../frontend/assets/interactive/account-copy.js';
-export const emailAvailable=(env,local)=>Boolean(env.SITE_ORIGIN&&((local&&typeof env.MAILER==='function')||(env.EMAIL_FROM&&(env.EMAIL_PROVIDER==='cloudflare'?typeof env.EMAIL?.send==='function':env.RESEND_API_KEY))));
+import {authEmail} from './auth-email.mjs';
+const emailProvider=env=>env.EMAIL_PROVIDER||'cloudflare';
+export const permanentRegistration=env=>env.PERMANENT_REGISTRATION||'owner-only';
+export const emailAvailable=(env,local)=>Boolean(env.SITE_ORIGIN&&((local&&typeof env.MAILER==='function')||(env.EMAIL_FROM&&(emailProvider(env)==='cloudflare'?typeof env.EMAIL?.send==='function':emailProvider(env)==='resend'&&env.RESEND_API_KEY))));
 const fail=(code,status=400)=>{throw Object.assign(new Error(code),{code,status});};
 const emailAddress=value=>{if(typeof value!=='string')fail('invalid');const email=value.trim().toLowerCase();if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||/[<>\p{Cc}]/u.test(email))fail('invalid');return email;};
 export const credentialInfo=async(one,user)=>{if(!user)return null;const account=await one('SELECT email FROM account_credentials WHERE user_id=?',user.id);return {uid:user.uid,nickname:user.nickname,avatar:user.avatar,accountType:user.account_type,role:user.role,permanent:user.account_type==='permanent',expires:user.expires,lastActivity:user.last_activity,...(account?{email:account.email}:{})};};
@@ -18,8 +21,9 @@ export async function accountRoutes(c){
  const output=async u=>credentialInfo(one,u);
  const cookie=secret=>({'Set-Cookie':`__Host-studio=${secret}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`});
  const origin=()=>{const value=env.SITE_ORIGIN;if(!value)fail('mailUnavailable',503);let target;try{target=new URL(value);}catch{fail('mailUnavailable',503);}if(target.origin!==value||(!local&&target.protocol!=='https:')||target.username||target.password)fail('mailUnavailable',503);return target.origin;};
+ const allowRegistration=email=>{const policy=permanentRegistration(env);if(policy==='open')return;if(policy!=='owner-only'||!env.OWNER_EMAIL||email!==env.OWNER_EMAIL.trim().toLowerCase())fail('registrationClosed',403);};
  const mailReady=()=>{origin();if(!emailAvailable(env,local))fail('mailUnavailable',503);};
- async function send(email,purpose,secret){const words=accountCopy[lang]||accountCopy.en;const link=origin()+'/account/#'+(purpose==='reset'?'reset':'verify')+'='+secret;const mail={from:env.EMAIL_FROM,to:[email],subject:'Qihang Studio — '+words[purpose==='reset'?'resetPassword':'verifyEmail'],text:words[purpose==='reset'?'resetHelp':'verifyHelp']+'\n\n'+link+'\n\nQihang Studio'};try{if(local&&typeof env.MAILER==='function')await env.MAILER(mail);else if(env.EMAIL_PROVIDER==='cloudflare'){const match=env.EMAIL_FROM.match(/^([^<>]+)<([^<>]+)>$/);await env.EMAIL.send({...mail,from:match?{name:match[1].trim(),email:match[2].trim()}:env.EMAIL_FROM});}else {const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(mail)});if(!r.ok)fail('mailUnavailable',503);}}catch{fail('mailUnavailable',503);}}
+ async function send(email,purpose,secret){const mail={from:env.EMAIL_FROM,to:[email],...authEmail({origin:origin(),purpose,secret,language:lang})};try{if(local&&typeof env.MAILER==='function')await env.MAILER(mail);else if(emailProvider(env)==='cloudflare'){const match=env.EMAIL_FROM.match(/^([^<>]+)<([^<>]+)>$/);await env.EMAIL.send({...mail,from:match?{name:match[1].trim(),email:match[2].trim()}:env.EMAIL_FROM});}else if(emailProvider(env)==='resend'){const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(mail)});if(!r.ok)fail('mailUnavailable',503);}else fail('mailUnavailable',503);}catch{fail('mailUnavailable',503);}}
  async function newSession(u,{revokeAll=false}={}){const secret=token();await env.DB.batch([q(revokeAll?'DELETE FROM sessions WHERE user_id=?':'DELETE FROM sessions WHERE hash=?',revokeAll?u.id:sessionHash),q('INSERT INTO sessions VALUES(?,?,?)',await hash(secret),u.id,now+2592000)]);return json({user:await output(u)},200,cookie(secret));}
  async function mailRate(email){await rate('account-mail-ip',ip,12,3600);await rate('account-mail-email',email,4,3600);}
  if(p==='/api/account/activity'){
@@ -36,7 +40,7 @@ export async function accountRoutes(c){
  }
  if(p==='/api/account/signup'||p==='/api/account/upgrade'){
   const upgrading=p.endsWith('/upgrade');if(upgrading&&!user)fail('unauthorized',401);if(upgrading&&await one('SELECT 1 FROM account_credentials WHERE user_id=?',user.id))fail('invalid');
-  mailReady();const email=emailAddress(body.email);await mailRate(email);if(!validPassword(body.password))fail('passwordInvalid');if(body.password!==body.confirmPassword)fail('passwordMismatch');if(!upgrading)await challenge();const data=upgrading?{nickname:user.nickname,avatar:user.avatar}:await profile();
+  const email=emailAddress(body.email);allowRegistration(email);mailReady();await mailRate(email);if(!validPassword(body.password))fail('passwordInvalid');if(body.password!==body.confirmPassword)fail('passwordMismatch');if(!upgrading)await challenge();const data=upgrading?{nickname:user.nickname,avatar:user.avatar}:await profile();
   // Always hash a valid request, including collisions; do not expose whether email exists.
   const encoded=await passwordHash(body.password);if(await one('SELECT 1 FROM account_credentials WHERE email=?',email))return json({message:accountCopy[lang].emailSent},202);
   const id=upgrading?user.id:crypto.randomUUID(),secret=token(),digest=await hash(secret),purpose=upgrading?'upgrade':'signup';
@@ -61,6 +65,7 @@ export async function accountRoutes(c){
   await rate('account-token-ip',ip,20,900);if(typeof body.token!=='string'||!/^[a-f0-9]{64}$/.test(body.token))fail('invalidToken');const digest=await hash(body.token),reset=p.endsWith('/reset');
   const record=await one('SELECT * FROM account_tokens WHERE hash=? AND expires>? AND consumed IS NULL',digest,now);
   if(!record||(reset?record.purpose!=='reset':!['signup','upgrade'].includes(record.purpose)))fail('invalidToken');
+  if(!reset)allowRegistration(record.email);
   let encoded;
   if(reset){if(!validPassword(body.password))fail('passwordInvalid');if(body.password!==body.confirmPassword)fail('passwordMismatch');encoded=await passwordHash(body.password);}
   else {if(typeof body.password!=='string'||new TextEncoder().encode(body.password).length>4096||!await passwordVerify(body.password,record.password_hash))fail('invalidToken');if(record.purpose==='upgrade'&&user?.id!==record.user_id)fail('unauthorized',401);encoded=record.password_hash;}

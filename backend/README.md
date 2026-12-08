@@ -1,5 +1,7 @@
 # Interactive Notes: local implementation and deployment handoff
 
+Current mail configuration: [Cloudflare Email Sending integration and test procedure](EMAIL-SENDING.md). Sending domain activation is owner-confirmed; Workers Free still limits recipients. No actual inbox delivery or production deployment is claimed.
+
 The ordinary site remains public. Only the interactive experience and its data/media endpoints require a guest or permanent-account session. See [permanent accounts and anti-spam handoff](ACCOUNTS.md) for the current extension and production prerequisites. The real D1 database has now been created and initialized; the Worker/site has not been deployed. See [D1 setup report](D1-SETUP.md).
 
 ## Files for this extension

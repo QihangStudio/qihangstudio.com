@@ -8,13 +8,15 @@ ACCESS_AUD=
 ADMIN_EMAILS=
 # Permanent accounts: set real values only in ignored .dev.vars / Worker secrets.
 # SITE_ORIGIN is an exact origin with no trailing slash; HTTPS in production.
-SITE_ORIGIN=
+SITE_ORIGIN=https://qihangstudio.com
 RESEND_API_KEY=
-EMAIL_FROM=
+EMAIL_FROM=Qihang Studio <accounts@qihangstudio.com>
 
-# Default Resend transport. Optional cloudflare requires EMAIL binding + onboarded domain.
-EMAIL_PROVIDER=resend
+# Native Email Sending is configured in wrangler.jsonc; local delivery is simulated.
+# Resend is an explicit alternative only, never an automatic fallback.
+EMAIL_PROVIDER=cloudflare
 # Native setup and recipient-plan restrictions are documented in backend/ACCOUNTS.md.
 # Protected one-time owner initialization. Leave disabled until explicitly approved.
 OWNER_EMAIL=
+PERMANENT_REGISTRATION=owner-only
 OWNER_BOOTSTRAP_ENABLED=false

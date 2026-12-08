@@ -1,4 +1,4 @@
-export function createAccountPanel({dialog,t,getUser,onMode,api}){
+export function createAccountPanel({dialog,t,getUser,ownerOnly=()=>false,onMode,api}){
  const summary=document.createElement('section');summary.className='account-summary';const details=document.createElement('section');details.className='account-details';dialog.querySelector('.identity-help').after(summary);dialog.querySelector('.avatar-options').after(details);
  let activeMode='',data=null,sequence=0;
  const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -9,7 +9,7 @@ export function createAccountPanel({dialog,t,getUser,onMode,api}){
   if(mode==='settings')details.append(node('h3',t('accountSection')));
   if(user.permanent)details.append(node('p',t('verifiedStatus')+' · '+user.email),node('p',t('accountSecurity')));
   else {details.append(node('p',t('guestNotice')));if(user.expires)details.append(node('p',t('expiresAt').replace('{date}',new Date(user.expires*1000).toLocaleString(document.documentElement.lang))));}
-  const action=node('button',t(user.permanent?'changePassword':'upgrade'));action.type='button';action.className='account-secondary';action.onclick=()=>onMode(user.permanent?'changePassword':'upgrade');details.append(action);
+  const action=node('button',t(user.permanent?'changePassword':ownerOnly()?'creatorUpgrade':'upgrade'));action.type='button';action.className='account-secondary';action.onclick=()=>onMode(user.permanent?'changePassword':'upgrade');details.append(action);
   if(mode==='myProfile'){
    const groups=[['myComments',data?.comments?.filter(c=>!c.parent_id)],['myReplies',data?.comments?.filter(c=>c.parent_id)],['myPresentationLikes',data?.presentationLikes],['myCommentLikes',data?.commentLikes]];
    for(const [key,items] of groups){details.append(node('h3',t(key)));if(!data){details.append(node('p',t('wait')));continue;}if(!items?.length){details.append(node('p',t('noActivity')));continue;}const list=node('ul');for(const item of items){const li=node('li'),link=node('a',item.body||'Lake of Art, Loch of Memory');link.href='/notes/lake-of-art-loch-of-memory/?slide='+(Number.isInteger(item.slide)?item.slide:1);li.append(link);if(item.status==='pending')li.append(node('small',' · '+t('pending')));list.append(li);}details.append(list);}
