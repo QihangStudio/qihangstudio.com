@@ -137,3 +137,7 @@ html[data-theme=dark] .identity-menu .account-logout:hover,html[data-theme=dark]
 .identity-dialog[data-mode=settings] .account-summary { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 4px 14px; align-items: center; text-align: left; padding: 8px 0 20px; }
 .identity-dialog[data-mode=settings] .account-summary .profile-avatar { grid-row: 1 / 4; width: 64px; height: 64px; margin: 0; }
 .identity-dialog[data-mode=settings] .account-summary h3,.identity-dialog[data-mode=settings] .account-summary p { margin: 0; }
+.official-badge { display: inline-flex; vertical-align: middle; margin-left: 7px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--copy); background: var(--control-bg); font: 400 9px/1.5 Manrope,sans-serif; }
+.account-role { color: var(--muted); font-size: 11px; }
+#ruleForm[hidden] { display: none; }
+.identity-dialog[data-mode=settings] .account-summary .account-role { grid-column: 2; }

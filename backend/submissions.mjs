@@ -1,7 +1,7 @@
 import {activityStatement} from './identities.mjs';
 export const COMMENT_POLICY=Object.freeze({minimum:12,shortWindow:120,shortCount:4,shortWait:90,longWindow:600,longCount:8,longWait:600,duplicateWindow:86400});
 export const normalizeComment=text=>text.normalize('NFKC').replace(/\r\n?/g,'\n').trim().replace(/\s+/gu,' ').toLowerCase();
-export async function submitComment({DB,q,one,all,user,presentation,text,slide,parent,target,status,visibility,now,hash}){
+export async function submitComment({DB,q,one,all,user,presentation,text,slide,parent,target,status,visibility,now,hash,official=null}){
  const policy=COMMENT_POLICY,canonical=normalizeComment(text),fingerprint=await hash(canonical);
  // Also cover pre-migration comments. Their immutable bodies need no destructive backfill.
  const recent=await all('SELECT body,created FROM comments WHERE user_id=? AND presentation=? AND created>?',user.id,presentation,now-policy.duplicateWindow);
@@ -14,6 +14,7 @@ export async function submitComment({DB,q,one,all,user,presentation,text,slide,p
  }
  const id=crypto.randomUUID();
  try{await DB.batch([
+ ...(official?[q('INSERT INTO official_actions VALUES(?,?,?,?,?,?)',crypto.randomUUID(),id,official.operatorId,official.email,'create',now)]:[]),
  q('INSERT INTO comment_submission_claims VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',id,user.id,presentation,fingerprint,now,policy.minimum,policy.shortWindow,policy.shortCount,policy.shortWait,policy.longWindow,policy.longCount,policy.longWait,policy.duplicateWindow),
  q('INSERT INTO comments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',id,presentation,slide,user.id,parent,target,text,visibility,status,fingerprint,now,now),
  activityStatement(q,user,now)

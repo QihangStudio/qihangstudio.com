@@ -50,3 +50,7 @@ That command has **not** been run. No commit or push has been performed. Databas
 ## 2026-12-08 account refactor follow-up
 
 Remote was rechecked read-only: users/comments/sessions are zero and migrations remain 0001/0002. A private remote export and local export were saved before refactoring. Local now has migrations 0001–0006; remote application of pending 0003–0006 still requires separate authorization and a fresh backup. No deployment was performed. `verify-d1.sql` now requires the latest local schema and must not be run against the old remote schema before migration. See `ACCOUNTS.md` and root `PROJECT_PROGRESS.md` for current UID/lifecycle/UI rules and setup requirements.
+
+## Official identity follow-up
+
+The latest read-only remote check still finds users=0, comments=0 and only migrations 0001/0002. Local migration 0007 now adds the fixed system principal and 11 protected UID ledger entries. Only 00000000 is assigned; the Owner/staff slots remain reserved and there are no privileged human accounts in the actual project database. Local backup is under ignored `private/backups/official-identities-2026-12-08/`. Pending remote 0003–0007 require explicit authorization; no remote mutation/deployment was performed. The verification script now requires 0007. Follow `OFFICIAL-IDENTITIES.md` rather than treating an Access allowlist entry as sufficient application authorization.

@@ -1,10 +1,10 @@
 # Dual-account identity system — implementation report
 
-Updated 2026-12-08. This report supersedes the previous single eight-digit UID design. Local implementation and verification are complete; production configuration/deployment are pending.
+Updated 2026-12-08. The later [official identity / reserved UID extension](OFFICIAL-IDENTITIES.md) adds a non-login system principal, explicit roles and controlled UID retirement. That report governs reserved IDs and privileged operations. This report supersedes the previous single eight-digit UID design. Local implementation and verification are complete; production configuration/deployment are pending.
 
 ## 1. Architecture and data safety
 
-Internal UUIDs remain immutable and never recycled. All sessions, comments, replies, Likes, feedback and credentials reference that internal ID. Public UIDs are strings: Guest `0000`–`9999`; Permanent `00000000`–`99999999`. A public UID is never an authentication credential or an ownership lookup key.
+Internal UUIDs remain immutable and never recycled. All sessions, comments, replies, Likes, feedback and credentials reference that internal ID. Public UIDs are strings: Guest `0000`–`9999`; ordinary Permanent `00000011`–`99999999` (00000000 is system-only; 00000001–00000010 are reserved). A public UID is never an authentication credential or an ownership lookup key.
 
 Before changing schema, remote read-only inspection confirmed **0 users, 0 comments, 0 sessions**, with migrations 0001/0002. Local development data was retained rather than assumed disposable. Both databases were exported to ignored `private/backups/account-refactor-2026-12-08/local-before.sql` and `remote-before.sql`; backup files were verified nonempty. No remote migration or user-data mutation was executed. Keep backups private and out of `frontend` and Git.
 
@@ -16,7 +16,8 @@ The existing database name, UUID and `DB` binding remain unchanged. The current 
 |---|---|
 | users | Immutable ID, current public UID/type/profile, last activity, expiry, disabled/tombstone state |
 | guest_uid_slots | 10,000 reusable four-digit slots, unique active owner |
-| permanent_uid_ledger | Immutable eight-digit allocation history, never deleted/reassigned |
+| permanent_uid_ledger | Non-recyclable reserved/assigned/retired UID history; active owner index |
+| identity_grants / official_actions | Private append-only privileged-assignment and actual official-operator audit |
 | account_credentials | Verified unique normalized email and salted password hash |
 | account_tokens | Hashed expiring single-use verification/reset requests |
 | sessions | Hashed random server-managed session secrets and expiry |
@@ -31,7 +32,7 @@ New migrations:
 - `0005_identity_invariants_and_indexes.sql`: protect the permanent ledger and historical internal identities, reject missing active UIDs, and index cleanup/ownership queries.
 - `0006_active_identity_writes.sql`: reject comments/Likes from disabled/expired identities at write time, including cleanup races.
 
-Migrations 0001–0006 are applied **locally**. Remote still has only 0001/0002. Previously added 0003 and these new migrations require separate production authorization. Schema/foreign-key checks passed locally. Migrations 0004–0006 are pre-launch, uncommitted migration files; no existing user records were reset.
+Migrations 0001–0007 are applied **locally**. Remote still has only 0001/0002. Previously added 0003 and these new migrations require separate production authorization. Schema/foreign-key checks passed locally. Migrations 0004–0006 are pre-launch, uncommitted migration files; no existing user records were reset.
 
 ## 3. Guest UID allocation and expiration
 
@@ -59,7 +60,7 @@ The exact three-day disclosure is present during guest registration and in My Pr
 
 ## 5. Permanent UID and upgrade
 
-Verified accounts receive a cryptographically allocated unique eight-digit UID, including leading zeros. The ledger reserves it permanently; update/delete triggers protect allocation history. Permanent accounts do not expire due to inactivity.
+Verified accounts receive a cryptographically allocated unique eight-digit UID, including leading zeros. The ledger reserves it permanently. Ordinary profile changes cannot edit it; only an authorized Owner operation can move a verified account to an unused reserved UID while retiring its previous UID forever. Controlled database transitions and delete/replace guards protect allocation history. Permanent accounts do not expire due to inactivity.
 
 Upgrade requires the valid original guest session when requesting and completing email verification. The token claim, account-type/UID change, permanent ledger insertion, guest-slot release, credential binding and session rotation occur in one D1 transaction. The internal ID, profile, creation time, comments/replies, private feedback and both Like types remain unchanged. Failed verification or email collision does not remove the guest or merge accounts. Successful upgrade replaces the four-digit public UID with a new eight-digit UID, as required by this specification.
 
@@ -129,7 +130,7 @@ This workflow needs implementation and acceptance tests before offering self-ser
 
 ## 11. Validation actually performed
 
-- `npm test`: **37 tests passed**, including secure signup/reset/login, original-session upgrade, internal identity/content/Like preservation with new permanent UID, leading zeros, final-slot concurrency/exhaustion, ledger immutability, 72-hour expiration, read/idempotent-write non-renewal, throttled activity, cron cleanup, recycled-UID isolation, anonymity/retention, cleanup/write races, profile ownership/validation, password change/session revocation, both mocked mail transports, existing multilingual moderation/admin protection, cooldowns/duplicates/concurrency, and toast timing/replacement/reduced motion/keyboard-area math.
+- `npm test`: **47 tests passed**, including secure signup/reset/login, original-session upgrade, internal identity/content/Like preservation with new permanent UID, leading zeros, final-slot concurrency/exhaustion, ledger immutability, 72-hour expiration, read/idempotent-write non-renewal, throttled activity, cron cleanup, recycled-UID isolation, anonymity/retention, cleanup/write races, profile ownership/validation, password change/session revocation, both mocked mail transports, existing multilingual moderation/admin protection, cooldowns/duplicates/concurrency, and toast timing/replacement/reduced motion/keyboard-area math.
 - Local D1 migrations through 0006 and read-only foreign-key/schema/pool checks passed; no orphan foreign keys. A dry-run Worker build passed with the original DB/assets binding. Cron handler is exercised with a controlled test clock; it is not deployed remotely.
 - Browser menu checks at **320, 375, 390, 430, 768, 820, 1024, 1280, 1440px**: header/menu in viewport, exactly three actions, right-edge alignment, no horizontal overflow. The initial 320px clipping issue was fixed and retested.
 - Settings at mobile/tablet/desktop: 12 circular avatars, visible fields within the dialog, successful nickname/avatar persistence, failed impersonation name retaining draft/selection, five-language form copy, keyboard/Escape and real Logout. My Profile returned actual synthetic local comments and both Like categories after submitting them.
@@ -144,4 +145,6 @@ New: `identities.mjs`, migrations 0004/0005/0006, `frontend/assets/interactive/a
 
 Updated: `accounts.mjs`, `submissions.mjs`, `worker.mjs`, `wrangler.jsonc`, frontend identity/copy/note/styles, Interactive Note access copy, test helpers/account/interactive/toast suites, `.dev.vars.example`, README, D1 verification/setup documents and DEVLOG.
 
-Next: review this implementation; configure the mail provider, Worker CPU budget, Turnstile and Cloudflare Access; obtain explicit authorization before applying pending remote migrations 0003–0006 and deployment. Take a fresh private backup before that later operation, since today's empty remote counts may change. Verify production/staging email, scheduled cleanup, physical devices and security controls. No commit, push, deployment or remote migration was performed in this task.
+Next: review this implementation; configure the mail provider, Worker CPU budget, Turnstile and Cloudflare Access; obtain explicit authorization before applying pending remote migrations 0003–0007 and deployment. Take a fresh private backup before that later operation, since today's empty remote counts may change. Verify production/staging email, scheduled cleanup, physical devices and security controls. No commit, push, deployment or remote migration was performed in this task.
+
+The protected initial Owner procedure and administrative authorization now require both verified Cloudflare Access identity and explicit application authorization; follow OFFICIAL-IDENTITIES.md before enabling moderation. No actual human Owner has been initialized.

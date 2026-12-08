@@ -5,6 +5,7 @@ export function createAccountPanel({dialog,t,getUser,onMode,api}){
  const avatar=id=>{const image=node('img');image.className='user-avatar profile-avatar';image.src='/assets/avatars/'+id+'.webp';image.alt='';return image;};
  function render(mode=activeMode){activeMode=mode;const user=getUser(),shown=user&&['myProfile','settings'].includes(mode);summary.hidden=!shown;details.hidden=!shown;summary.replaceChildren();details.replaceChildren();if(!shown)return;
   summary.append(avatar(user.avatar),node('h3',user.nickname),node('p','UID '+user.uid),node('p',t(user.permanent?'permanentAccount':'guestAccount')));
+  if(user.role&&user.role!=='user')summary.append(node('p',t({owner:'roleOwner',admin:'roleAdmin',moderator:'roleModerator'}[user.role]),'account-role'));
   if(mode==='settings')details.append(node('h3',t('accountSection')));
   if(user.permanent)details.append(node('p',t('verifiedStatus')+' · '+user.email),node('p',t('accountSecurity')));
   else {details.append(node('p',t('guestNotice')));if(user.expires)details.append(node('p',t('expiresAt').replace('{date}',new Date(user.expires*1000).toLocaleString(document.documentElement.lang))));}

@@ -4,7 +4,7 @@ import {accountCopy} from '../frontend/assets/interactive/account-copy.js';
 export const emailAvailable=(env,local)=>Boolean(env.SITE_ORIGIN&&((local&&typeof env.MAILER==='function')||(env.EMAIL_FROM&&(env.EMAIL_PROVIDER==='cloudflare'?typeof env.EMAIL?.send==='function':env.RESEND_API_KEY))));
 const fail=(code,status=400)=>{throw Object.assign(new Error(code),{code,status});};
 const emailAddress=value=>{if(typeof value!=='string')fail('invalid');const email=value.trim().toLowerCase();if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||/[<>\p{Cc}]/u.test(email))fail('invalid');return email;};
-export const credentialInfo=async(one,user)=>{if(!user)return null;const account=await one('SELECT email FROM account_credentials WHERE user_id=?',user.id);return {uid:user.uid,nickname:user.nickname,avatar:user.avatar,accountType:user.account_type,permanent:user.account_type==='permanent',expires:user.expires,lastActivity:user.last_activity,...(account?{email:account.email}:{})};};
+export const credentialInfo=async(one,user)=>{if(!user)return null;const account=await one('SELECT email FROM account_credentials WHERE user_id=?',user.id);return {uid:user.uid,nickname:user.nickname,avatar:user.avatar,accountType:user.account_type,role:user.role,permanent:user.account_type==='permanent',expires:user.expires,lastActivity:user.last_activity,...(account?{email:account.email}:{})};};
 export async function accountRoutes(c){
  const {p,req,env,body,user,one,q,rate,now,hash,token,profile,json,local,challenge,sessionHash,lang}=c;
  if(!p.startsWith('/api/account/'))return null;
@@ -46,13 +46,13 @@ export async function accountRoutes(c){
   return json({message:accountCopy[lang].emailSent},202);
  }
  if(p==='/api/account/forgot'){
-  mailReady();const email=emailAddress(body.email);await mailRate(email);const account=await one('SELECT a.* FROM account_credentials a JOIN users u ON u.id=a.user_id WHERE a.email=? AND u.disabled=0',email);
+  mailReady();const email=emailAddress(body.email);await mailRate(email);const account=await one("SELECT a.* FROM account_credentials a JOIN users u ON u.id=a.user_id WHERE a.email=? AND u.disabled=0 AND u.account_type='permanent'",email);
   if(account){const secret=token(),digest=await hash(secret);await q("INSERT INTO account_tokens(hash,user_id,email,purpose,expires,created) VALUES(?,?,?,'reset',?,?)",digest,account.user_id,email,now+1800,now).run();try{await send(email,'reset',secret);}catch(e){await q('DELETE FROM account_tokens WHERE hash=?',digest).run();throw e;}}
   return json({message:accountCopy[lang].emailSent},202);
  }
  if(p==='/api/account/login'){
   const email=emailAddress(body.email);await rate('login-ip',ip,30,900);await rate('login-email',email,10,900);if(typeof body.password!=='string'||new TextEncoder().encode(body.password).length>4096)fail('credentialsInvalid',401);
-  const account=await one('SELECT a.*,u.* FROM account_credentials a JOIN users u ON u.id=a.user_id WHERE a.email=? AND u.disabled=0',email);
+  const account=await one("SELECT a.*,u.* FROM account_credentials a JOIN users u ON u.id=a.user_id WHERE a.email=? AND u.disabled=0 AND u.account_type='permanent'",email);
   // Dummy derivation keeps unknown addresses on the same expensive path.
   const dummy='pbkdf2-sha256$600000$'+'00'.repeat(16)+'$'+'00'.repeat(32);
   const valid=await passwordVerify(body.password,account?.password_hash||dummy);if(!account||!valid)fail('credentialsInvalid',401);return newSession(account);
@@ -78,7 +78,7 @@ export async function accountRoutes(c){
   stmts.push(q(`INSERT INTO sessions(hash,user_id,expires) SELECT ?,?,? WHERE ${guard} AND EXISTS(SELECT 1 FROM users WHERE id=? AND disabled=0 AND account_type='permanent')`,secretHash,record.user_id,now+2592000,digest,operation,record.user_id));
   stmts.push(q(`DELETE FROM account_tokens WHERE user_id=? AND hash<>? AND ${guard}`,record.user_id,digest,digest,operation));
   stmts.push(q('UPDATE account_tokens SET password_hash=NULL,profile_json=NULL WHERE hash=? AND consumed=?',digest,operation));
-  try{await env.DB.batch(stmts);}catch(e){if(/UNIQUE constraint failed: (users.uid|permanent_uid_ledger.uid)/.test(String(e)))continue;if(String(e).includes('UNIQUE'))fail('invalidToken');throw e;}
+  try{await env.DB.batch(stmts);}catch(e){if(/UNIQUE constraint failed: (users.uid|permanent_uid_ledger.uid)|permanent_uid_retained/.test(String(e)))continue;if(String(e).includes('UNIQUE'))fail('invalidToken');throw e;}
   if(!await one('SELECT 1 FROM sessions WHERE hash=?',secretHash))fail('invalidToken');
   return json({user:await output(await one('SELECT * FROM users WHERE id=?',record.user_id)),message:accountCopy[lang][reset?'passwordChanged':'verified']},200,cookie(secret));
  }

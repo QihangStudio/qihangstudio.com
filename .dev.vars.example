@@ -15,3 +15,6 @@ EMAIL_FROM=
 # Default Resend transport. Optional cloudflare requires EMAIL binding + onboarded domain.
 EMAIL_PROVIDER=resend
 # Native setup and recipient-plan restrictions are documented in backend/ACCOUNTS.md.
+# Protected one-time owner initialization. Leave disabled until explicitly approved.
+OWNER_EMAIL=
+OWNER_BOOTSTRAP_ENABLED=false
