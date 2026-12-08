@@ -14,5 +14,10 @@
       "database_id": "7b196899-91de-4605-9da3-5c4b8823d935",
       "migrations_dir": "backend/migrations"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "17 * * * *"
+    ]
+  }
 }

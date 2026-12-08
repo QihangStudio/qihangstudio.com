@@ -1,4 +1,4 @@
--- Requires migration 0003; do not run against the previous remote schema.
+-- Requires migration 0006; do not run against the previous remote schema.
 -- Read-only checks: do not create production activity while verifying connectivity.
 SELECT 1 AS connection_ok;
 SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name;
@@ -15,7 +15,9 @@ SELECT (SELECT COUNT(*) FROM users) AS users,
 (SELECT COUNT(*) FROM account_credentials) AS account_credentials,
 (SELECT COUNT(*) FROM account_tokens) AS account_tokens,
 (SELECT COUNT(*) FROM comment_submission_state) AS comment_submission_state,
-(SELECT COUNT(*) FROM comment_submission_claims) AS comment_submission_claims;
+(SELECT COUNT(*) FROM comment_submission_claims) AS comment_submission_claims,
+(SELECT COUNT(*) FROM guest_uid_slots WHERE user_id IS NULL) AS available_guest_slots,
+(SELECT COUNT(*) FROM permanent_uid_ledger) AS allocated_permanent_uids;
 PRAGMA foreign_key_check;
 PRAGMA index_list('users');
 PRAGMA index_list('presentation_likes');
@@ -27,3 +29,10 @@ EXPLAIN QUERY PLAN SELECT c.id,c.body,u.nickname,u.avatar,u.uid FROM comments c 
 PRAGMA index_list('account_credentials');
 PRAGMA index_list('comment_submission_claims');
 SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name;
+
+-- Counts only: do not expose profile/private content in connectivity checks.
+SELECT COUNT(*) AS inconsistent_guest_slots FROM users u WHERE u.account_type='guest' AND NOT EXISTS(SELECT 1 FROM guest_uid_slots s WHERE s.user_id=u.id AND s.uid=u.uid);
+SELECT COUNT(*) AS missing_permanent_allocations FROM users u WHERE u.account_type='permanent' AND NOT EXISTS(SELECT 1 FROM permanent_uid_ledger p WHERE p.user_id=u.id AND p.uid=u.uid);
+SELECT COUNT(*) AS invalid_tombstones FROM users WHERE account_type LIKE 'deleted_%' AND (uid IS NOT NULL OR nickname<>'' OR avatar<>'' OR disabled<>1);
+PRAGMA index_list('permanent_uid_ledger');
+PRAGMA index_list('guest_uid_slots');

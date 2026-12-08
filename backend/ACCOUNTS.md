@@ -1,99 +1,147 @@
-# Permanent accounts and comment submission guards
+# Dual-account identity system — implementation report
 
-Implemented locally on 2026-12-08. The existing `qihangstudio-db` / `DB` binding and database UUID are unchanged. No remote migration, deployment, commit, or push was performed.
+Updated 2026-12-08. This report supersedes the previous single eight-digit UID design. Local implementation and verification are complete; production configuration/deployment are pending.
 
-## Files
+## 1. Architecture and data safety
 
-Added: `backend/accounts.mjs`, `backend/passwords.mjs`, `backend/submissions.mjs`, `backend/migrations/0003_accounts_and_submission_guards.sql`, `frontend/account/index.html`, `frontend/assets/interactive/account-copy.js`, `frontend/assets/interactive/warning-toast.js`, `tests/helpers.mjs`, `tests/accounts.test.mjs`, `tests/submissions.test.mjs`, `tests/toast.test.mjs`, and this report.
+Internal UUIDs remain immutable and never recycled. All sessions, comments, replies, Likes, feedback and credentials reference that internal ID. Public UIDs are strings: Guest `0000`–`9999`; Permanent `00000000`–`99999999`. A public UID is never an authentication credential or an ownership lookup key.
 
-Updated: `backend/worker.mjs`, `frontend/assets/interactive/identity.js`, `copy.js`, `note.js`, `styles.css`, `package.json`, `package-lock.json`, `tests/interactive.test.mjs`, `.dev.vars.example`, `backend/README.md`, `backend/verify-d1.sql`, and `DEVLOG.md`. The pre-existing Login font fix was retained.
+Before changing schema, remote read-only inspection confirmed **0 users, 0 comments, 0 sessions**, with migrations 0001/0002. Local development data was retained rather than assumed disposable. Both databases were exported to ignored `private/backups/account-refactor-2026-12-08/local-before.sql` and `remote-before.sql`; backup files were verified nonempty. No remote migration or user-data mutation was executed. Keep backups private and out of `frontend` and Git.
 
-## Authentication
+## 2. Database and migrations
 
-- Existing guest registration and secure server-side sessions remain available. Public pages and written essays have no authentication gate. A guest can enter the Interactive Note and resume its original `?slide=` deep link.
-- The existing dialog now offers Log In, Sign Up, Continue as Guest, Forgot Password, and Make Account Permanent. The compact header control stays after the language selector. Forms use the existing themes and language lifecycle.
-- Signup stores a pending, moderated nickname/avatar request with a salted password hash. It creates a permanent identity only after email verification and confirmation of the password chosen for that request. Merely receiving a link from an unsolicited signup cannot grant an attacker access.
-- Guest upgrade requires the original authenticated guest session both when requesting and completing verification. The existing internal user ID and public eight-digit UID remain unchanged. Foreign keys preserve comments, replies, private feedback, both kinds of Likes and creation history.
-- Email collisions return the same generic message and never merge identities. No UID-based recovery exists. Guest sessions still expire after 30 days; users must retain the original session until upgrade finishes.
-- Email is normalized by trimming and lowercasing (no provider-specific dot/plus rewriting). Public feeds never expose it; only the authenticated account's `/api/me` and profile responses include its own email.
-- Session secrets are random 32-byte tokens; D1 stores SHA-256 token hashes. Cookies are HttpOnly, Secure, SameSite=Lax, host-only and expire in 30 days. Password authentication rotates the current browser session, while independent devices can remain signed in. Upgrade/reset revoke all old sessions for that identity. Logout revokes the current session.
-- Verification tokens expire in one hour; reset tokens in 30 minutes. Only SHA-256 digests are stored. A guarded consumption operation and all credential/session changes run in one atomic D1 batch. Concurrent consumption produces one winner. Verification/reset invalidates other pending requests for that user and clears the consumed pending password/profile payload. Expired records are removed during writes.
-- Existing same-origin Origin checks, JSON size/type validation, Turnstile registration checks, and admin Access validation remain in force. Permanent accounts do not gain administrator privileges; administration still requires the existing signed Cloudflare Access JWT and explicit email allowlist.
+The existing database name, UUID and `DB` binding remain unchanged. The current logical tables are:
 
-## Password implementation and Worker budget
+| Table | Purpose |
+|---|---|
+| users | Immutable ID, current public UID/type/profile, last activity, expiry, disabled/tombstone state |
+| guest_uid_slots | 10,000 reusable four-digit slots, unique active owner |
+| permanent_uid_ledger | Immutable eight-digit allocation history, never deleted/reassigned |
+| account_credentials | Verified unique normalized email and salted password hash |
+| account_tokens | Hashed expiring single-use verification/reset requests |
+| sessions | Hashed random server-managed session secrets and expiry |
+| comments / comment_likes / presentation_likes | Existing content and relationships, always keyed by internal ID |
+| moderation_rules / moderation_reviews / moderation_audit | Existing private moderation and administrator records |
+| comment_submission_claims / comment_submission_state | Transactional duplicate protection and accepted-submission cooldown |
+| rate_limits | Short-lived hashed abuse counters |
 
-`@noble/hashes` is pinned to 2.0.1. Its PBKDF2-HMAC-SHA256 implementation uses 600,000 iterations, a fresh 16-byte cryptographic random salt and a 32-byte derived key. The encoded record includes algorithm/version parameters, salt and digest. Passwords are never plaintext, reversibly encrypted, logged, silently truncated or Unicode-normalized. Verification compares derived bytes through native WebCrypto HMAC verification rather than string equality.
+New migrations:
 
-Unicode passwords need at least six code points; the documented upper limit is 4096 UTF-8 bytes. A small maintained set of common weak passwords is rejected. This is not a comprehensive leaked-password database. Login failure responses do not reveal whether an email exists; unknown emails perform a dummy derivation. Account/IP limits run before expensive hashing (10 login attempts per email per 15 minutes; 30 per IP per 15 minutes). Email requests share limits of four per email/hour and twelve per IP/hour. Production signup also requires Turnstile.
+- `0004_dual_identity_lifecycle.sql`: replace the old eight-digit-only users constraint through deferred foreign keys, retaining every internal ID and association. Existing verified permanent UIDs are preserved; legacy guests receive four-digit UIDs. Adds slot pool, permanent ledger, lifecycle fields and atomic upgrade/anonymization triggers. If a legacy database contains more than 10,000 guests, migration fails rather than silently dropping users; resolve capacity before retrying.
+- `0005_identity_invariants_and_indexes.sql`: protect the permanent ledger and historical internal identities, reject missing active UIDs, and index cleanup/ownership queries.
+- `0006_active_identity_writes.sql`: reject comments/Likes from disabled/expired identities at write time, including cleanup races.
 
-Pure JavaScript PBKDF2 avoids the Workers native PBKDF2 iteration ceiling. It costs CPU: one local workerd unknown-account login measured approximately 2.7 seconds end to end. **Use a Workers plan with adequate CPU allowance, set an appropriate `limits.cpu_ms` (for example 30000 on a compatible paid plan), and benchmark hashing under staging load before production. Do not assume the free Worker CPU allowance is sufficient.** No billing/plan setting was changed. Argon2id was not added because this repository has no established compatible native/WASM password runtime.
+Migrations 0001–0006 are applied **locally**. Remote still has only 0001/0002. Previously added 0003 and these new migrations require separate production authorization. Schema/foreign-key checks passed locally. Migrations 0004–0006 are pre-launch, uncommitted migration files; no existing user records were reset.
 
-References: [noble-hashes implementation and audit information](https://github.com/paulmillr/noble-hashes), [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [Workers Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/).
+## 3. Guest UID allocation and expiration
 
-## Email: implemented integration, configuration still required
+`backend/identities.mjs` defines the 72-hour lifetime and five-minute activity-write coalescing interval. Allocation uses rejection-sampled cryptographic randomness to choose a starting slot, then selects a free slot; an atomic SQL trigger reserves it with the new immutable identity. Concurrent collisions retry, and pool exhaustion returns a localized 503 offering retry/permanent registration. Production Turnstile and existing IP registration throttling remain required.
 
-The server implements the [Resend send-email API](https://resend.com/docs/api-reference/emails/send-email). No live provider key or verified sender was supplied/configured in this task, so real inbox delivery has **not** been tested. Missing configuration or a rejected provider request returns a localized 503; failed delivery removes its unusable pending token. Guest access remains available.
+A guest becomes unauthorized when its server-side `expires` is reached, even before cleanup. `/api/me` cannot restore it. The hourly Cron Trigger (`17 * * * *`, UTC) processes bounded batches of 200, up to the whole 10,000-slot pool. Registration also reclaims expired slots; an expired authenticated request cleans its own tombstone. Cron is configured locally but is not active in Cloudflare until deployment.
 
-Before a separately authorized deployment:
+Successful initial Interactive Note entry, explicit account-interface interaction, accepted comments/replies/private feedback, actual Like changes and changed profile saves can refresh activity. Reads (`me`, profile/feed, slides/media), visibility/focus refresh, invalid writes, identical Like retries and unchanged profile saves do not renew it. Activity timestamps use server time, are coalesced for up to five minutes, and the explicit activity endpoint is same-origin/authenticated and capped at six requests/hour. This is not a claim that a server can prove every explicit HTTP action was performed by a human; retain Cloudflare bot controls/Turnstile in production.
 
-1. In Resend, add the sending domain, publish the requested DNS verification records and wait for its verified status. Create a sending API key scoped to that domain.
-2. Set Worker secrets (enter values interactively, never paste them into source):
+Comment insertion and activity refresh are one D1 batch. Profile updates and actual Like changes also refresh activity atomically. Database write guards prevent a request racing cleanup from recreating expired activity.
 
-   ```sh
-   npx wrangler secret put RESEND_API_KEY
-   npx wrangler secret put EMAIL_FROM
-   npx wrangler secret put SITE_ORIGIN
-   ```
+## 4. Guest retention policy
 
-   `EMAIL_FROM` must be an authorized sender, for example `Qihang Studio <accounts@qihangstudio.com>`. `SITE_ORIGIN` must be the exact canonical HTTPS origin, for example `https://qihangstudio.com` with no trailing slash or path. Links use that configured origin, never an untrusted request host.
-3. Retain/configure `IP_SALT`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` and the existing Access issuer/audience/admin allowlist. Do not enable `LOCAL_DEV` on production.
-4. Review the Worker CPU plan/budget above. Test on staging: actual verification delivery, upgrade in the original browser, login in another physical device, reset delivery, old-session revocation, expiration and provider failure handling.
+Expiration atomically:
 
-Email links carry tokens in the URL fragment (`/account/#verify=…` or `#reset=…`), so they are not sent in HTTP paths or referrers. The account page removes the fragment immediately and uses `no-referrer`. The link-opening tab follows the website's saved language preference. Existing Interactive Note tabs refresh identity when returning to the tab, preserving the current slide.
+- Revokes sessions and pending email requests.
+- Frees the four-digit UID.
+- Erases nickname/avatar and disables authentication.
+- Deletes the guest's private feedback, private moderation review copies, presentation Likes, comment Likes and submission state.
+- Retains public comments/replies (including their existing moderation status) linked to the original non-authenticatable internal tombstone.
 
-Local API tests inject an in-process capturing `MAILER` function, accepted only on loopback with `LOCAL_DEV=true`. This is not a production HTTP route, email bypass, console token log or fake inbox. A separate mocked Resend request checks its actual HTTP transport contract without sending mail externally.
+Public feeds immediately mask expired authors even if cron has not run. Retained comments display localized **Deleted Guest**, a neutral circular avatar and no recycled UID. Reply mention targets are anonymized too. Another visitor reusing the four-digit UID gets a new internal ID, no prior sessions, no activity ownership and no previous Likes. Other visitors' replies and Likes on retained public discussion remain associated with their original owners.
 
-## Migration and production boundary
+The exact three-day disclosure is present during guest registration and in My Profile/Settings in all five languages. Cookie sessions retain their normal security expiration; losing a guest session cannot be repaired using a UID. Upgrade while signed in to retain continuity.
 
-`0003_accounts_and_submission_guards.sql` adds credentials, hashed email/reset tokens, accepted-submission claims and cooldown state. Existing tables/rows/UIDs remain unchanged. The obsolete permanent `(user_id,fingerprint)` unique index is replaced by an indexed rolling-window scheme; historical comments remain intact and are normalized on read for duplicate checks. Their timestamps also contribute to the initial cooldown. Atomic triggers enforce submission claims and cooldown state for every new comment.
+## 5. Permanent UID and upgrade
 
-The migration was applied successfully with:
+Verified accounts receive a cryptographically allocated unique eight-digit UID, including leading zeros. The ledger reserves it permanently; update/delete triggers protect allocation history. Permanent accounts do not expire due to inactivity.
 
-```sh
-npx wrangler d1 migrations apply qihangstudio-db --local
-```
+Upgrade requires the valid original guest session when requesting and completing email verification. The token claim, account-type/UID change, permanent ledger insertion, guest-slot release, credential binding and session rotation occur in one D1 transaction. The internal ID, profile, creation time, comments/replies, private feedback and both Like types remain unchanged. Failed verification or email collision does not remove the guest or merge accounts. Successful upgrade replaces the four-digit public UID with a new eight-digit UID, as required by this specification.
 
-**It was not applied remotely.** The remote database remains on its previous migrations. Never deploy this code against the old schema without the separately authorized production migration. Before any authorized remote change, create a private remote D1 export/backup, verify it exists, check current table counts and migration history, then apply the additive migration and read-only verification. Keep backups under ignored `private/`, outside `frontend`; do not commit user records. The updated `verify-d1.sql` expects the new schema and must be run only after migration.
+## 6. Email and password security
 
-## Comment rules
+Existing secure signup, verification, login and forgot-password flows remain in place. Verification expires in one hour; reset in 30 minutes. Tokens are stored as SHA-256 hashes, consumed once through guarded batches, and invalidated on successful reset/upgrade. Email links carry the secret only in a fragment; the account page removes it immediately and uses `no-referrer`. Signup/upgrade verification also confirms the chosen password to prevent unsolicited-signup pre-hijacking.
 
-`backend/submissions.mjs` contains the single `COMMENT_POLICY` object:
+`@noble/hashes` PBKDF2-HMAC-SHA256 uses 600,000 iterations, fresh random 16-byte salt and a 32-byte derived key. Verification uses native HMAC verification for safe comparison. Passwords support Unicode, require at least six code points, reject a small common-password set and are never truncated, logged or stored in plaintext. The 4096 UTF-8 byte bound is a documented request-abuse limit, not a short conventional password limit. This is not a comprehensive breached-password corpus.
 
-| Successful activity | Next submission wait |
-|---|---:|
-| Every accepted comment/reply/private submission | 12 seconds |
-| Four accepted submissions in the rolling previous 120 seconds | 90 seconds |
-| Eight accepted submissions in the rolling previous 600 seconds | 600 seconds |
+Keep adequate Worker CPU budget: pure-JavaScript PBKDF2 is CPU intensive (the unchanged hash path previously measured around 2.7 seconds end to end in local workerd). Use a compatible paid CPU allowance, consider `limits.cpu_ms: 30000`, and benchmark staging load. No billing or CPU plan setting was changed.
 
-The fourth/eighth accepted submission triggers the restriction on subsequent requests. All rules count only successfully inserted rows, including pending-review and private submissions. Their longest cooldown wins. State is keyed by the internal user ID, so slide switches, reloads, tabs and devices cannot reset it. HTTP 429 includes the actual remaining `retryAfter` and `Retry-After` seconds. Invalid, duplicate, blocked and throttled attempts do not increment accepted counts.
+HttpOnly/Secure/SameSite=Lax host cookies contain random 32-byte secrets; only hashes are in D1. Independent devices have independent sessions; logout revokes the current one. Reset, upgrade and authenticated password change revoke old sessions. Password change requires the current password and matching new confirmation; concurrent stale changes cannot revoke a winning replacement session. Login, reset/email requests, password changes, explicit activity and registrations are server-rate-limited. CSRF Origin checks, bounded JSON, parameterized SQL and safe text-node rendering remain in force. Generic email/login responses avoid public account enumeration. Public accounts never gain Cloudflare Access administrator privileges.
 
-Duplicate comparison uses NFKC, standardized line endings, whitespace trim/collapse and lowercase. The same normalized message is rejected from the same account anywhere in the same presentation during a rolling 24-hour window, across visibility/slides/replies. It can be used again after the window. SHA-256 fingerprints are distinct from the moderation normalization; no fuzzy duplicate matching is used. A claim insert, SQL trigger checks, state update and comment insert are one D1 transaction. Concurrent identical/different requests cannot reserve extra accepted rows; transaction failure rolls back the claim/state too.
+References: [noble-hashes](https://github.com/paulmillr/noble-hashes), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
 
-A separate attempt limiter, hashed short-lived IP counters, per-network repeated-text limits, existing registration Turnstile and multilingual moderation handle additional abuse. Severe content is still blocked; uncertain content is privately queued. Approval never changes private visibility. Raw IPs and invasive fingerprints are not stored.
+## 7. Email provider status and exact setup
 
-## Warning UI and localization
+Resend remains the default supported transport. Optional `EMAIL_PROVIDER=cloudflare` uses the documented native structured `env.EMAIL.send()` transport. Both transports have mocked contract tests; actual recipient delivery was **not** tested.
 
-A dedicated, pointer-transparent overlay is appended inside the entire Audience Thoughts panel. It does not participate in layout or the feed's scroll position. Its center uses the panel's content bounds; mobile positioning intersects those bounds with `visualViewport` to account for the visible keyboard area. The composer remains at the bottom with 280-character counting and the existing square Send control.
+Cloudflare Email Sending is available through a Workers binding. Arbitrary public recipients require an appropriate paid plan; the free plan is restricted to verified destinations. This repository currently has no native email binding or onboarded sender configuration, so availability/provisioning for the owner's account is not asserted. See [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) and [native send API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/).
 
-The single warning has an 8px radius, black 85% background and warm ivory text. It fades in for 180ms, holds for 2000ms after that, fades out for 500ms and is hidden. Replacement cancels old timers; warnings never stack. Reduced motion removes the fades while retaining the two-second reading time. An atomic polite live region announces errors without moving focus. Draft, privacy, reply target, panel state and slide are untouched on failure.
+Choose one provider before a separately authorized staging/production deployment:
 
-New copy merges into the existing dictionaries and localization event lifecycle: English, Simplified Chinese, Traditional Chinese, Japanese and French. No second selector/preference store or translation of user comments is introduced.
+**Resend**
 
-## Verification performed
+1. Add and verify a sending domain in Resend using its requested DNS records.
+2. Create a domain-scoped sending key.
+3. Set Worker secrets interactively: `wrangler secret put RESEND_API_KEY`, `EMAIL_FROM`, `SITE_ORIGIN`. Set `EMAIL_PROVIDER=resend` or leave its default.
+4. Use a verified sender such as `Qihang Studio <accounts@qihangstudio.com>` and exact canonical HTTPS `SITE_ORIGIN` with no path/trailing slash.
 
-- 25 automated tests pass across existing regression coverage and account/submission/toast suites. They use real SQLite migrations and transaction semantics with independent cookie jars plus a captured mail transport. Covered: Unicode/salted hashing, short/common-password rejection, pending signup, hashed single-use tokens and concurrent consumption, expired verification/reset, separate-browser-session login, logout, guest UID/content/Like preservation, reset and old-session revocation, email collisions/generic responses, provider failures, Resend request contract, CSRF, private/pending isolation, moderation, signed/forged admin JWTs, all cooldown thresholds, actual remaining seconds, cross-slide/privacy duplicates, 24-hour reuse, parallel requests, no extra rows, additive data preservation, toast timing/replacement/reduced motion/keyboard-area math, and five-language key coverage.
-- Local Wrangler migration succeeded. `wrangler deploy --dry-run` built the Worker and verified the original DB/assets bindings without upload/deployment. A real local workerd login executed the complete hash path and returned the expected generic 401. A real local D1 parallel submission test returned exactly `[201, 409, 409]`, then a different immediate message returned 429 with `Retry-After: 12`. Local read-only schema/index/foreign-key checks also passed.
-- Browser UI checks at desktop 1440×1000, iPad 820×1180, and mobile 390×844: no horizontal overflow; bottom composer and counter/Send arrangement retained; duplicate warning centered in the entire panel (desktop/tablet center error less than 0.01px horizontally and 0px vertically; mobile subpixel rounding under 1px). Duplicate rejection preserved the private draft and current slide 4. All five language upgrade forms rendered correctly. Light/dark UI and the ordinary public site remain compatible.
-- Screenshots were saved outside the repository under `/private/tmp/qihang-*.jpg`.
+**Cloudflare native Email Sending**
 
-Limits of this validation: no production deployment/migration, actual recipient inbox delivery, real provider credentials, physical cross-device login, physical iOS keyboard, live Turnstile or real administrator Access login were performed. Account flow tests use separate API cookie jars; responsive tests use browser viewport sizes. Reduced-motion/timer and keyboard intersection cases are automated component tests; physical OS/device checks remain part of staging acceptance. Password hashes have a meaningful CPU cost and need the explicit production budget check above.
+1. In Cloudflare Compute → Email Service → Email Sending, onboard the domain and finish sender/DNS verification. Confirm account/recipient/plan eligibility.
+2. Add the reviewed `send_email` binding, for example `[{"name":"EMAIL","allowed_sender_addresses":["accounts@qihangstudio.com"]}]`, with the appropriate account configuration. Do not enable remote bindings during local tests unintentionally.
+3. Set `EMAIL_PROVIDER=cloudflare`, `EMAIL_FROM=accounts@qihangstudio.com` and the exact canonical HTTPS `SITE_ORIGIN`. Resend credentials are unnecessary for this choice.
+
+Provider failures or missing configuration fail closed with localized messages; guest access still works. Local tests use a loopback-only injected capturing mail function, or mocked native/Resend calls. No test email was sent externally, no delivery was fabricated, and no key was added to Git. Verify real inbox/spam delivery, expiry, reset and cross-device login in staging after setup.
+
+## 8. Header, dropdown, My Profile and Settings
+
+The existing Login control remains immediately after the language selector with its established typography. Authenticated state shows a real circular 28px avatar, actual truncated nickname and restrained chevron. Narrow screens reduce visible nickname width rather than clipping the control; the full nickname remains its accessible name.
+
+The right-aligned compact dropdown has a circular 42px avatar, nickname, account type and correctly formatted UID, followed by exactly three primary icon actions: My Profile, Settings, Logout. Outside click, Escape, keyboard arrows/Home/End and touch work. Logout uses muted rose text/background in both themes and calls the real revocation endpoint. Menu transitions respect reduced motion.
+
+My Profile is an authenticated private panel with an 80px avatar, identity/type/expiry/verified status, own public comments, replies, presentation Likes and comment Likes. Data is queried only by the server-authenticated internal ID, never a selected UID. Lists are bounded to 100 per category (pagination is not implemented). No private feedback appears in public APIs or another user's profile.
+
+Settings separates profile editing from account security. It provides a nickname field, the existing 12 circular avatars, selection/preview, one Save Changes action, guest expiry/upgrade or permanent verified email/password change. Nickname validation counts grapheme clusters with Intl.Segmenter (2–24), allows duplicates and applies existing abuse/impersonation moderation. UID/type/internal ID are not editable. Errors retain the unsaved name/avatar; success updates the header, dropdown, panels and server-joined comment/reply author displays. All user avatars have equal width/height, 50% border radius and object-fit cover; source artwork is unchanged.
+
+## 9. Comments, warnings and unrelated features
+
+Existing moderation, 24-hour NFKC/whitespace/case-normalized duplicate prevention and 12/90/600-second accepted-submission cooldowns are retained, with actual HTTP 429 Retry-After values. Atomic claims/state prevent parallel bypass. The one clearly defined `COMMENT_POLICY` remains in `submissions.mjs`.
+
+The same one-per-panel black 85%/ivory warning overlay remains centered in the entire Audience Thoughts panel. It fades in for 180ms, holds 2000ms, fades out 500ms, replaces existing warnings and respects reduced motion. It preserves draft, privacy, reply target, panel, slide and focus. The bottom composer, 280-character limit and small square Send immediately beside the counter remain intact.
+
+English, Simplified/Traditional Chinese, Japanese and French all use the existing copy dictionaries, saved preference and language-change lifecycle. User comments are not translated. Presentation artwork, object layout, animations, essays, other page designs, theme behavior and scroll indicator were not redesigned. Ordinary public pages remain public; only Interactive Notes require guest or permanent identity.
+
+## 10. Account deletion implementation path
+
+Guest expiration is fully implemented. Self-service permanent deletion is **not exposed** yet; this is the explicitly permitted documented implementation path:
+
+1. Add a same-origin authenticated deletion request requiring a fresh current-password check and a short-lived, single-use confirmation challenge; rate-limit it. Never authorize by public UID.
+2. In one guarded D1 batch, revoke all sessions/tokens, remove verified credentials and personal profile/private feedback/review copies/owned Likes, and change the existing row to disabled `deleted_permanent` with `uid=NULL` and blank profile. Keep the internal tombstone and `permanent_uid_ledger` untouched; its delete/update protections must remain.
+3. Retain public discussion using the same ownership-isolated historical model, and add a localized Deleted Account label for permanent tombstones rather than calling them guests. Preserve other authors' replies/Likes.
+4. Clear frontend identity after confirmation and test replay, CSRF, stale-session races, content visibility and the ledger's refusal to reuse the retired permanent UID. Never delete the users row or allocation ledger as a shortcut.
+
+This workflow needs implementation and acceptance tests before offering self-service deletion; no deletion endpoint/button is claimed complete.
+
+## 11. Validation actually performed
+
+- `npm test`: **37 tests passed**, including secure signup/reset/login, original-session upgrade, internal identity/content/Like preservation with new permanent UID, leading zeros, final-slot concurrency/exhaustion, ledger immutability, 72-hour expiration, read/idempotent-write non-renewal, throttled activity, cron cleanup, recycled-UID isolation, anonymity/retention, cleanup/write races, profile ownership/validation, password change/session revocation, both mocked mail transports, existing multilingual moderation/admin protection, cooldowns/duplicates/concurrency, and toast timing/replacement/reduced motion/keyboard-area math.
+- Local D1 migrations through 0006 and read-only foreign-key/schema/pool checks passed; no orphan foreign keys. A dry-run Worker build passed with the original DB/assets binding. Cron handler is exercised with a controlled test clock; it is not deployed remotely.
+- Browser menu checks at **320, 375, 390, 430, 768, 820, 1024, 1280, 1440px**: header/menu in viewport, exactly three actions, right-edge alignment, no horizontal overflow. The initial 320px clipping issue was fixed and retested.
+- Settings at mobile/tablet/desktop: 12 circular avatars, visible fields within the dialog, successful nickname/avatar persistence, failed impersonation name retaining draft/selection, five-language form copy, keyboard/Escape and real Logout. My Profile returned actual synthetic local comments and both Like categories after submitting them.
+- Duplicate reply browser tests retained draft, public mode, reply target and slide 4. Toast center error was under 0.01px horizontally, 0px vertically on desktop/tablet and under 1px mobile rounding. Composer remained at the bottom; public comment avatars measured 34×34px circles. Both themes were checked. Logged-out homepage rendered normally without an auth modal.
+- Screenshots saved outside the repository under `/private/tmp/qihang-account-menu-*.jpg`, `/private/tmp/qihang-settings-*.jpg`, `/private/tmp/qihang-lifecycle-toast-*.jpg`.
+
+Not claimed tested: real recipient email delivery, physical cross-device login, physical iPhone/iPad keyboard, live Turnstile, real administrator Access login, production cron or production migration/deployment. Permanent password flows are covered by server/API tests with independent cookie jars and captured mail; browser tests exercised a synthetic local guest. Physical OS reduced-motion/keyboard behavior remains staging acceptance beyond component/viewport tests.
+
+## 12. Files and next steps
+
+New: `identities.mjs`, migrations 0004/0005/0006, `frontend/assets/interactive/account-panel.js`, `lifecycle-copy.js`, `tests/lifecycle.test.mjs`, root `PROJECT_PROGRESS.md`.
+
+Updated: `accounts.mjs`, `submissions.mjs`, `worker.mjs`, `wrangler.jsonc`, frontend identity/copy/note/styles, Interactive Note access copy, test helpers/account/interactive/toast suites, `.dev.vars.example`, README, D1 verification/setup documents and DEVLOG.
+
+Next: review this implementation; configure the mail provider, Worker CPU budget, Turnstile and Cloudflare Access; obtain explicit authorization before applying pending remote migrations 0003–0006 and deployment. Take a fresh private backup before that later operation, since today's empty remote counts may change. Verify production/staging email, scheduled cleanup, physical devices and security controls. No commit, push, deployment or remote migration was performed in this task.

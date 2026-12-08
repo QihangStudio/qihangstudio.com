@@ -34,7 +34,7 @@ npm test
 
 Open `http://127.0.0.1:8785/notes/lake-of-art-loch-of-memory/?slide=4`. Login resumes on slide 4. `file://` and a plain static server cannot provide real sessions, private feedback or the API; ordinary static pages still work.
 
-`LOCAL_DEV=true` bypasses Turnstile only for a loopback hostname. It never enables administrator access, and it has no effect on a public hostname. Do not configure it in production. The eight-digit UID is never an authentication credential. HttpOnly/Secure/SameSite=Lax cookies contain random server-issued tokens; only their SHA-256 hashes are stored. Guest sessions last 30 days. Losing the session may mean losing the account; this is explained in the identity dialog.
+`LOCAL_DEV=true` bypasses Turnstile only for a loopback hostname. It never enables administrator access, and it has no effect on a public hostname. Do not configure it in production. The four-digit guest UID and eight-digit permanent UID are never authentication credentials. HttpOnly/Secure/SameSite=Lax cookies contain random server-issued tokens; only their SHA-256 hashes are stored. Session security expiry is 30 days; guest identities additionally expire after 72 hours of inactivity. Guests receive reusable four-digit UIDs, permanent accounts receive ledger-protected eight-digit UIDs, and upgrades preserve the internal ID while replacing the public UID. See `ACCOUNTS.md` for retention, Cron and the complete current architecture. Losing a guest session cannot be repaired by knowing its UID.
 
 The existing 12 `.webp` geometric avatars are used by validated basename identifier, never a client URL. Public responses contain the nickname/avatar/public UID, never session tokens. Nicknames can repeat; replies resolve their recipient from the parent comment’s server-stored author ID.
 
@@ -42,7 +42,7 @@ Likes use explicit desired state and composite unique keys. Identical normalized
 
 ## Production setup status
 
-1. Completed with owner authorization: `qihangstudio-db`, UUID `7b196899-91de-4605-9da3-5c4b8823d935`, binding `DB`. Migrations 0001 and 0002 are applied locally and remotely. The new 0003 account/submission migration is applied locally only; its remote application requires separate authorization and backup.
+1. Completed with owner authorization: `qihangstudio-db`, UUID `7b196899-91de-4605-9da3-5c4b8823d935`, binding `DB`. Migrations 0001 and 0002 are applied locally and remotely. Migrations 0003–0006 (accounts, dual UID lifecycle and write guards) are applied locally only; remote application requires separate authorization and a fresh backup.
 2. Configure `TURNSTILE_SITE_KEY` and secret `TURNSTILE_SECRET`. Registration verifies success, hostname and action `register` at Cloudflare’s verification endpoint. Missing configuration fails closed.
 3. Set a long random secret `IP_SALT` to hash IP-based rate-limit identifiers. Raw IP addresses are not persisted. Expired rate counters and sessions are cleaned during mutations.
 4. Configure Cloudflare Access for **both** `/admin/*` (and `/admin`) and `/api/admin/*`. Set `ACCESS_ISSUER` (the exact `https://TEAM.cloudflareaccess.com` issuer), `ACCESS_AUD` (application audience), and comma-separated `ADMIN_EMAILS` (explicit owner allowlist). Worker code verifies the RS256 signature against issuer JWKS, expiration, issuer, audience and email. A UID or an unverified Access header never grants administration. Missing Access config denies access.
@@ -71,7 +71,7 @@ The MP4 is 53.13 seconds, 852×480, with no audio stream. Frames at approximatel
 ## Validation actually performed
 
 - Local migrations passed during feature development. The subsequent authorized real-D1 setup and read-only verification are documented in `D1-SETUP.md`.
-- Original regression coverage (now extended to 25 total tests; see `ACCOUNTS.md`): severe/benign multilingual examples, case/Unicode/evasion patterns, sessions/UIDs, forged UID denial, logout, idempotent Likes, replies, private/pending isolation, duplicates, length/rate/CSRF/avatar checks, signed and forged admin JWTs, private approval staying private, encoded route bypasses.
+- Original regression coverage (now extended to 37 total tests; see `ACCOUNTS.md`): severe/benign multilingual examples, case/Unicode/evasion patterns, sessions/UIDs, forged UID denial, logout, idempotent Likes, replies, private/pending isolation, duplicates, length/rate/CSRF/avatar checks, signed and forged admin JWTs, private approval staying private, encoded route bypasses.
 - Browser registration selected an existing avatar, created a guest UID, resumed slide 4, persisted after reload; two independent host-cookie sessions (`127.0.0.1` and `localhost`, same local D1) with identical nicknames saw the same public feed and could reply without revealing private feedback.
 - All 12 deep links rendered with object counts matching the source (11, 7, 7, 6, 11, 11, 6, 5, 40, 78, 17, 11).
 - Five languages at 320/375/390/430/768/820/1024/1280/1440/1920px: no horizontal overflow. Responsive comment panel/composer tested; desktop height was reduced and the feed minimum height removed after finding the composer below the viewport. A 375×850px mobile sheet displayed the Send control within the viewport.

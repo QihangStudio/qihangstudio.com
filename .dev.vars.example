@@ -11,3 +11,7 @@ ADMIN_EMAILS=
 SITE_ORIGIN=
 RESEND_API_KEY=
 EMAIL_FROM=
+
+# Default Resend transport. Optional cloudflare requires EMAIL binding + onboarded domain.
+EMAIL_PROVIDER=resend
+# Native setup and recipient-plan restrictions are documented in backend/ACCOUNTS.md.

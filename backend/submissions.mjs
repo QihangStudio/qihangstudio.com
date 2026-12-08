@@ -1,3 +1,4 @@
+import {activityStatement} from './identities.mjs';
 export const COMMENT_POLICY=Object.freeze({minimum:12,shortWindow:120,shortCount:4,shortWait:90,longWindow:600,longCount:8,longWait:600,duplicateWindow:86400});
 export const normalizeComment=text=>text.normalize('NFKC').replace(/\r\n?/g,'\n').trim().replace(/\s+/gu,' ').toLowerCase();
 export async function submitComment({DB,q,one,all,user,presentation,text,slide,parent,target,status,visibility,now,hash}){
@@ -14,7 +15,8 @@ export async function submitComment({DB,q,one,all,user,presentation,text,slide,p
  const id=crypto.randomUUID();
  try{await DB.batch([
  q('INSERT INTO comment_submission_claims VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',id,user.id,presentation,fingerprint,now,policy.minimum,policy.shortWindow,policy.shortCount,policy.shortWait,policy.longWindow,policy.longCount,policy.longWait,policy.duplicateWindow),
- q('INSERT INTO comments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',id,presentation,slide,user.id,parent,target,text,visibility,status,fingerprint,now,now)
- ]);}catch(e){if(String(e).includes('comment_duplicate'))throw Object.assign(e,{code:'duplicate',status:409});if(String(e).includes('comment_cooldown')){const state=await one('SELECT blocked_until FROM comment_submission_state WHERE user_id=?',user.id);throw Object.assign(e,{code:'cooldown',status:429,retryAfter:Math.max(1,state.blocked_until-now)});}throw e;}
+ q('INSERT INTO comments VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',id,presentation,slide,user.id,parent,target,text,visibility,status,fingerprint,now,now),
+ activityStatement(q,user,now)
+ ]);}catch(e){if(String(e).includes('identity_expired'))throw Object.assign(e,{code:'unauthorized',status:401});if(String(e).includes('comment_duplicate'))throw Object.assign(e,{code:'duplicate',status:409});if(String(e).includes('comment_cooldown')){const state=await one('SELECT blocked_until FROM comment_submission_state WHERE user_id=?',user.id);throw Object.assign(e,{code:'cooldown',status:429,retryAfter:Math.max(1,state.blocked_until-now)});}throw e;}
  return {id,status,visibility};
 }

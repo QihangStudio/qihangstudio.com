@@ -1,0 +1,10 @@
+CREATE INDEX session_owner ON sessions(user_id);
+CREATE INDEX presentation_like_owner ON presentation_likes(user_id,created);
+CREATE INDEX comment_like_owner ON comment_likes(user_id,created);
+CREATE INDEX moderation_review_owner ON moderation_reviews(user_id);
+CREATE INDEX free_guest_slots ON guest_uid_slots(uid) WHERE user_id IS NULL;
+CREATE TRIGGER permanent_ledger_kept BEFORE DELETE ON permanent_uid_ledger BEGIN SELECT RAISE(ABORT,'permanent_uid_retained'); END;
+CREATE TRIGGER permanent_ledger_immutable BEFORE UPDATE ON permanent_uid_ledger BEGIN SELECT RAISE(ABORT,'permanent_uid_immutable'); END;
+CREATE TRIGGER identity_kept BEFORE DELETE ON users BEGIN SELECT RAISE(ABORT,'identity_tombstone_required'); END;
+CREATE TRIGGER active_uid_insert BEFORE INSERT ON users WHEN NEW.id IS NULL OR (NEW.account_type IN ('guest','permanent') AND NEW.uid IS NULL) BEGIN SELECT RAISE(ABORT,'invalid_identity'); END;
+CREATE TRIGGER active_uid_update BEFORE UPDATE ON users WHEN NEW.account_type IN ('guest','permanent') AND NEW.uid IS NULL BEGIN SELECT RAISE(ABORT,'invalid_identity'); END;

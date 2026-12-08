@@ -46,3 +46,7 @@ npx wrangler deploy
 ```
 
 That command has **not** been run. No commit or push has been performed. Database IDs are identifiers, not secrets; OAuth/API tokens remain in Wrangler's existing external credential store and were not copied into the project.
+
+## 2026-12-08 account refactor follow-up
+
+Remote was rechecked read-only: users/comments/sessions are zero and migrations remain 0001/0002. A private remote export and local export were saved before refactoring. Local now has migrations 0001–0006; remote application of pending 0003–0006 still requires separate authorization and a fresh backup. No deployment was performed. `verify-d1.sql` now requires the latest local schema and must not be run against the old remote schema before migration. See `ACCOUNTS.md` and root `PROJECT_PROGRESS.md` for current UID/lifecycle/UI rules and setup requirements.
