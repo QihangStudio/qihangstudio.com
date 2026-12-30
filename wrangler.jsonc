@@ -18,14 +18,18 @@
   "main": "backend/worker.mjs",
   "vars": {
     "PERMANENT_REGISTRATION": "owner-only",
-    "EMAIL_PROVIDER": "cloudflare",
+    "PRIVATE_COMMENTS_ENABLED": "false",
+    "EMAIL_PROVIDER": "resend",
     "EMAIL_FROM": "Qihang Studio <accounts@qihangstudio.com>",
-    "SITE_ORIGIN": "https://qihangstudio.com"
+    "SITE_ORIGIN": "https://qihangstudio.com",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGmStsQK7bmnLH4D"
   },
   "send_email": [
     {
       "name": "EMAIL",
-      "allowed_sender_addresses": ["accounts@qihangstudio.com"]
+      "allowed_sender_addresses": [
+        "accounts@qihangstudio.com"
+      ]
     }
   ],
   "d1_databases": [

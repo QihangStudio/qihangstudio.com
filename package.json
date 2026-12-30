@@ -2,6 +2,12 @@
   "name": "qihang-studio",
   "private": true,
   "type": "module",
+  "imports": {
+    "#pbkdf2": {
+      "workerd": "asmcrypto.js/dist_es8/pbkdf2/pbkdf2-hmac-sha256.js",
+      "default": "asmcrypto.js/asmcrypto.all.mjs"
+    }
+  },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "dev": "wrangler dev --local",
@@ -11,6 +17,7 @@
     "wrangler": "^4.0.0"
   },
   "dependencies": {
-    "@noble/hashes": "2.0.1"
+    "@noble/hashes": "2.0.1",
+    "asmcrypto.js": "2.3.2"
   }
 }

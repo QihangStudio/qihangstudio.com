@@ -1,10 +1,11 @@
 import {permanentUid,touchGuest} from './identities.mjs';
 import {passwordHash,passwordVerify,validPassword} from './passwords.mjs';
 import {accountCopy} from '../frontend/assets/interactive/account-copy.js';
+import {sendResend} from './resend.mjs';
 import {authEmail} from './auth-email.mjs';
 const emailProvider=env=>env.EMAIL_PROVIDER||'cloudflare';
 export const permanentRegistration=env=>env.PERMANENT_REGISTRATION||'owner-only';
-export const emailAvailable=(env,local)=>Boolean(env.SITE_ORIGIN&&((local&&typeof env.MAILER==='function')||(env.EMAIL_FROM&&(emailProvider(env)==='cloudflare'?typeof env.EMAIL?.send==='function':emailProvider(env)==='resend'&&env.RESEND_API_KEY))));
+export const emailAvailable=(env,local)=>Boolean(env.SITE_ORIGIN&&((local&&typeof env.MAILER==='function')||(env.EMAIL_FROM&&(emailProvider(env)==='cloudflare'?typeof env.EMAIL?.send==='function':emailProvider(env)==='resend'&&env.RESEND_API_KEY?.trim()))));
 const fail=(code,status=400)=>{throw Object.assign(new Error(code),{code,status});};
 const emailAddress=value=>{if(typeof value!=='string')fail('invalid');const email=value.trim().toLowerCase();if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||/[<>\p{Cc}]/u.test(email))fail('invalid');return email;};
 export const credentialInfo=async(one,user)=>{if(!user)return null;const account=await one('SELECT email FROM account_credentials WHERE user_id=?',user.id);return {uid:user.uid,nickname:user.nickname,avatar:user.avatar,accountType:user.account_type,role:user.role,permanent:user.account_type==='permanent',expires:user.expires,lastActivity:user.last_activity,...(account?{email:account.email}:{})};};
@@ -23,7 +24,7 @@ export async function accountRoutes(c){
  const origin=()=>{const value=env.SITE_ORIGIN;if(!value)fail('mailUnavailable',503);let target;try{target=new URL(value);}catch{fail('mailUnavailable',503);}if(target.origin!==value||(!local&&target.protocol!=='https:')||target.username||target.password)fail('mailUnavailable',503);return target.origin;};
  const allowRegistration=email=>{const policy=permanentRegistration(env);if(policy==='open')return;if(policy!=='owner-only'||!env.OWNER_EMAIL||email!==env.OWNER_EMAIL.trim().toLowerCase())fail('registrationClosed',403);};
  const mailReady=()=>{origin();if(!emailAvailable(env,local))fail('mailUnavailable',503);};
- async function send(email,purpose,secret){const mail={from:env.EMAIL_FROM,to:[email],...authEmail({origin:origin(),purpose,secret,language:lang})};try{if(local&&typeof env.MAILER==='function')await env.MAILER(mail);else if(emailProvider(env)==='cloudflare'){const match=env.EMAIL_FROM.match(/^([^<>]+)<([^<>]+)>$/);await env.EMAIL.send({...mail,from:match?{name:match[1].trim(),email:match[2].trim()}:env.EMAIL_FROM});}else if(emailProvider(env)==='resend'){const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(mail)});if(!r.ok)fail('mailUnavailable',503);}else fail('mailUnavailable',503);}catch{fail('mailUnavailable',503);}}
+ async function send(email,purpose,secret){const mail={from:env.EMAIL_FROM,to:[email],...authEmail({origin:origin(),purpose,secret,language:lang})};try{if(local&&typeof env.MAILER==='function')await env.MAILER(mail);else if(emailProvider(env)==='cloudflare'){const match=env.EMAIL_FROM.match(/^([^<>]+)<([^<>]+)>$/);await env.EMAIL.send({...mail,from:match?{name:match[1].trim(),email:match[2].trim()}:env.EMAIL_FROM});}else if(emailProvider(env)==='resend'){await sendResend(mail,env.RESEND_API_KEY);}else fail('mailUnavailable',503);}catch{fail('mailUnavailable',503);}}
  async function newSession(u,{revokeAll=false}={}){const secret=token();await env.DB.batch([q(revokeAll?'DELETE FROM sessions WHERE user_id=?':'DELETE FROM sessions WHERE hash=?',revokeAll?u.id:sessionHash),q('INSERT INTO sessions VALUES(?,?,?)',await hash(secret),u.id,now+2592000)]);return json({user:await output(u)},200,cookie(secret));}
  async function mailRate(email){await rate('account-mail-ip',ip,12,3600);await rate('account-mail-email',email,4,3600);}
  if(p==='/api/account/activity'){
@@ -39,15 +40,39 @@ export async function accountRoutes(c){
   if(!await one('SELECT 1 FROM sessions WHERE hash=?',digest))fail('credentialsInvalid',401);return json({user:await output(user)},200,cookie(secret));
  }
  if(p==='/api/account/signup'||p==='/api/account/upgrade'){
-  const upgrading=p.endsWith('/upgrade');if(upgrading&&!user)fail('unauthorized',401);if(upgrading&&await one('SELECT 1 FROM account_credentials WHERE user_id=?',user.id))fail('invalid');
-  const email=emailAddress(body.email);allowRegistration(email);mailReady();await mailRate(email);if(!validPassword(body.password))fail('passwordInvalid');if(body.password!==body.confirmPassword)fail('passwordMismatch');if(!upgrading)await challenge();const data=upgrading?{nickname:user.nickname,avatar:user.avatar}:await profile();
-  // Always hash a valid request, including collisions; do not expose whether email exists.
-  const encoded=await passwordHash(body.password);if(await one('SELECT 1 FROM account_credentials WHERE email=?',email))return json({message:accountCopy[lang].emailSent},202);
-  const id=upgrading?user.id:crypto.randomUUID(),secret=token(),digest=await hash(secret),purpose=upgrading?'upgrade':'signup';
-  const details={...data};
-  await q('INSERT INTO account_tokens(hash,user_id,email,purpose,password_hash,profile_json,expires,created) VALUES(?,?,?,?,?,?,?,?)',digest,id,email,purpose,encoded,JSON.stringify(details),now+3600,now).run();
-  try{await send(email,purpose,secret);}catch(e){await q('DELETE FROM account_tokens WHERE hash=?',digest).run();throw e;}
-  return json({message:accountCopy[lang].emailSent},202);
+  let stage='registration';
+  try {
+   const upgrading=p.endsWith('/upgrade');if(upgrading&&!user)fail('unauthorized',401);if(upgrading&&await one('SELECT 1 FROM account_credentials WHERE user_id=?',user.id))fail('invalid');
+   const email=emailAddress(body.email);allowRegistration(email);mailReady();
+   stage='rate-limit';
+   await mailRate(email);
+   if(!validPassword(body.password))fail('passwordInvalid');if(body.password!==body.confirmPassword)fail('passwordMismatch');
+   stage='challenge';
+   if(!upgrading)await challenge();
+   stage='profile';
+   const data=upgrading?{nickname:user.nickname,avatar:user.avatar}:await profile();
+   // Always hash a valid request, including collisions; do not expose whether email exists.
+   stage='password';
+   const encoded=await passwordHash(body.password);
+   stage='credentials';
+   if(await one('SELECT 1 FROM account_credentials WHERE email=?',email))return json({message:accountCopy[lang].emailSent},202);
+   stage='token';
+   const id=upgrading?user.id:crypto.randomUUID(),secret=token(),digest=await hash(secret),purpose=upgrading?'upgrade':'signup';
+   const details={...data};
+   await q('INSERT INTO account_tokens(hash,user_id,email,purpose,password_hash,profile_json,expires,created) VALUES(?,?,?,?,?,?,?,?)',digest,id,email,purpose,encoded,JSON.stringify(details),now+3600,now).run();
+   stage='delivery';
+   try{await send(email,purpose,secret);}catch(e){stage='cleanup';await q('DELETE FROM account_tokens WHERE hash=?',digest).run();stage='delivery';throw e;}
+   return json({message:accountCopy[lang].emailSent},202);
+  } catch (error) {
+   // Never log request data, provider errors, SQL, stack traces or credentials.
+   if (!(error?.status >= 400 && error.status < 500)) {
+    const category = error?.code === 'mailUnavailable' ? 'mail-unavailable'
+     : error?.code === 'unavailable' ? 'unavailable'
+     : error?.name === 'NotSupportedError' ? 'unsupported' : 'internal';
+    console.error({event:'registration-failed', stage, category});
+   }
+   throw error;
+  }
  }
  if(p==='/api/account/forgot'){
   mailReady();const email=emailAddress(body.email);await mailRate(email);const account=await one("SELECT a.* FROM account_credentials a JOIN users u ON u.id=a.user_id WHERE a.email=? AND u.disabled=0 AND u.account_type='permanent'",email);
