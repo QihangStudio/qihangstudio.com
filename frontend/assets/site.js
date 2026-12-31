@@ -1,3 +1,19 @@
+// Keep native focus containment and the backdrop until the exit finishes.
+window.closeStudioDialog = async function (dialog) {
+  if (!dialog.open || dialog.hasAttribute('data-closing')) return;
+  dialog.dataset.closing = '';
+  const animations = dialog.getAnimations?.().filter(a => a.animationName === 'studio-dialog-out') || [];
+  if (animations.length) await Promise.allSettled(animations.map(a => a.finished));
+  dialog.close();
+  delete dialog.dataset.closing;
+};
+document.addEventListener('cancel', event => {
+  if (event.target instanceof HTMLDialogElement) {
+    event.preventDefault();
+    window.closeStudioDialog(event.target);
+  }
+}, true);
+
 // Preserve legacy Personal Notes links after the section migration.
 if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#personal-notes') {
   location.replace(new URL(location.protocol === 'file:' ? '../notes/index.html' : '../notes/', location.href));
@@ -520,9 +536,14 @@ if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#
     Object.entries(newEssayTitles).forEach(([language, copy]) => Object.assign(translations[language], copy));
     const notesNavigationCopy = {"en": {"nav.notes": "Notes", "notes.interactive": "INTERACTIVE NOTE", "notes.interactiveGroup": "Interactive notes"}, "zh": {"nav.notes": "札记", "notes.interactive": "交互札记", "notes.interactiveGroup": "交互札记"}, "zh-Hant": {"nav.notes": "札記", "notes.interactive": "互動札記", "notes.interactiveGroup": "互動札記"}, "ja": {"nav.notes": "ノート", "notes.interactive": "インタラクティブノート", "notes.interactiveGroup": "インタラクティブノート"}, "fr": {"nav.notes": "Notes", "notes.interactive": "NOTE INTERACTIVE", "notes.interactiveGroup": "Notes interactives"}};
     Object.entries(notesNavigationCopy).forEach(([language, copy]) => Object.assign(translations[language], copy));
+    const skipLabels={en:'Skip to content',zh:'跳至正文','zh-Hant':'跳至正文',ja:'本文へ移動',fr:'Aller au contenu'};
+    Object.entries(skipLabels).forEach(([language,label])=>translations[language]['accessibility.skip']=label);
     const LANGUAGE_STORAGE_KEY = 'qihangstudio-language';
     const languageTags = { en: 'en', zh: 'zh-CN', 'zh-Hant': 'zh-Hant', ja: 'ja', fr: 'fr' };
     let currentLanguage = 'en';
+    const mainContent=document.querySelector('main');
+    if(mainContent){if(!mainContent.id)mainContent.id='studio-main';mainContent.setAttribute('tabindex','-1');const skip=document.createElement('a');skip.className='skip-link';skip.href='#'+mainContent.id;skip.dataset.i18n='accessibility.skip';skip.textContent='Skip to content';document.body.prepend(skip);}
+
     function translate(key) {
       // Nullish fallback preserves intentionally empty hero title segments.
       return translations[currentLanguage][key] ?? translations.en[key];
@@ -631,6 +652,7 @@ if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#
         } catch (_) {}
       }
       updateThemeChecks(preference);
+      document.dispatchEvent(new CustomEvent('studio:theme-change'));
       updateScrollProgress();
       updateAppearanceLabel();
     }
@@ -728,13 +750,6 @@ if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#
     const languageButton = document.getElementById('languageButton');
     const languageMenu = document.getElementById('languageMenu');
     const languageOptions = [...document.querySelectorAll('.language-option')];
-    function getLanguagePreference() {
-      try {
-        return localStorage.getItem(LANGUAGE_STORAGE_KEY) || 'en';
-      } catch (_) {
-        return 'en';
-      }
-    }
     // Keep each punctuated phrase intact, including across the source title spans.
     function renderTitlePhrases(element, text) {
       element.replaceChildren();
@@ -799,6 +814,8 @@ if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#
       document.querySelectorAll('[data-i18n-content]').forEach((element) => {
         element.setAttribute('content', translate(element.dataset.i18nContent));
       });
+      const localizedTitle=document.querySelector('title[data-i18n-title]');
+      if(localizedTitle)document.title=translate(localizedTitle.dataset.i18nTitle).replace(/[.。]+$/,'')+' — Qihang Studio';
       languageOptions.forEach((option) => {
         const selected = option.dataset.lang === currentLanguage;
         option.querySelector('.check').textContent = selected ? '✓' : '';
@@ -813,6 +830,11 @@ if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#
       fitHeroTitle();
       if (persist) {
         try {
+          const url = new URL(location.href);
+          if (url.searchParams.has('locale')) {
+            url.searchParams.delete('locale');
+            history.replaceState(history.state, '', url);
+          }
           localStorage.setItem(LANGUAGE_STORAGE_KEY, currentLanguage);
         } catch (_) {}
       }
@@ -821,7 +843,8 @@ if (/\/about\/(?:index\.html)?$/.test(location.pathname) && location.hash === '#
       languageMenu.classList.toggle('open', open);
       languageButton.setAttribute('aria-expanded', String(open));
     }
-    applyLanguage(getLanguagePreference(), false);
+    window.StudioPreferences = { applyLanguage, applyTheme };
+    applyLanguage(document.documentElement.lang, false);
     window.addEventListener('resize', () => {
       // Mobile address bars trigger height-only resize events while scrolling.
       // Language/font changes still call fitHeroTitle directly.

@@ -9,7 +9,7 @@ test('five-language transactional HTML/text use a single canonical expiring acti
  const titles={en:'Verify your email',zh:'验证你的邮箱','zh-Hant':'驗證你的電子郵件',ja:'メールアドレスの確認',fr:'Vérifiez votre adresse e-mail'};
  for(const [language,title] of Object.entries(titles))for(const purpose of ['signup','upgrade','reset']){
   const mail=authEmail({origin:'https://qihangstudio.com',purpose,secret:'ab'.repeat(32),language});
-  const link='https://qihangstudio.com/account/#'+(purpose==='reset'?'reset':'verify')+'='+'ab'.repeat(32);
+  const link='https://qihangstudio.com/account/?locale='+(language==='zh'?'zh-CN':language)+'#'+(purpose==='reset'?'reset':'verify')+'='+'ab'.repeat(32);
   assert(mail.html.includes('href="'+link+'"'));assert(mail.text.includes(link));
   assert(mail.html.includes('<html lang='));assert(!/<(?:img|script|iframe|form)\b/i.test(mail.html));
   assert(!/https?:\/\//.test(mail.html.replaceAll(link,'')));
@@ -40,7 +40,7 @@ test('native provider is default and never requires or falls back to a Resend ke
  const original=globalThis.fetch;let fallbackCalls=0;globalThis.fetch=async()=>{fallbackCalls++;throw new Error('Unexpected fallback');};
  try{
   const failed=await request(e,'/api/account/signup',{...details,email:'blocked@example.test'});
-  assert.equal(failed.response.status,503);assert.equal(failed.data.error,'mailUnavailable');assert.equal(fallbackCalls,0);
+  assert.equal(failed.response.status,503);assert.equal(failed.data.error,'mailFailed');assert.equal(fallbackCalls,0);
   assert.equal(e.db.prepare("SELECT count(*) n FROM account_tokens WHERE email='blocked@example.test'").get().n,0);
   assert.equal(e.db.prepare('SELECT count(*) n FROM account_credentials').get().n,0);
  }finally{globalThis.fetch=original;}
@@ -57,4 +57,25 @@ test('repeated native verification sends are rate limited and never activate a p
  assert.equal(sent.length,4);assert.equal(new Set(sent.map(m=>m.text.match(/#verify=([a-f0-9]{64})/)[1])).size,4);
  assert.equal(e.db.prepare('SELECT count(*) n FROM account_credentials').get().n,0);
  assert.equal(e.db.prepare("SELECT status FROM permanent_uid_ledger WHERE uid='00000001'").get().status,'reserved');
+});
+
+test('initial locale follows URL, stored preference, browser and English fallback',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const source=readFileSync(new URL('../frontend/assets/theme-init.js',import.meta.url),'utf8');
+ for(const [url,stored,browser,expected,saved] of [
+  ['zh-CN','ja','fr','zh-CN','zh'],['ja','zh','en','ja','ja'],['fr','en','ja','fr','fr'],
+  ['constructor','fr','ja','fr','fr'],['invalid','invalid','ja-JP','ja','invalid'],
+  ['',null,'zh-TW','zh-Hant',null],['',null,'de-DE','en',null]
+ ]){
+  let preference=stored;
+  const documentElement={dataset:{}};
+  runInNewContext(source,{
+   window:{},document:{documentElement,addEventListener(){}},URLSearchParams,
+   location:{search:'?locale='+url},navigator:{languages:[browser]},
+   localStorage:{getItem:key=>key.endsWith('language')?preference:null,setItem:(_,value)=>{preference=value;}}
+  });
+  assert.equal(documentElement.lang,expected);
+  assert.equal(preference,saved);
+ }
 });

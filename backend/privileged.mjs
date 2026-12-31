@@ -12,7 +12,7 @@ export async function privilegedRoutes(c){
  }
  if(p==='/api/admin/identity'&&req.method==='POST'){
   requirePermission(operator,'manageIdentities');await rate('identity-assignment',operator.id,12,3600);
-  if(typeof body.email!=='string'||!['user','moderator','admin'].includes(body.role)||!/^0000000[2-9]$|^00000010$/.test(body.uid))fail('invalid',400);
+  if(typeof body.email!=='string'||!['user','moderator','admin'].includes(body.role)||!/^000000(?:0[2-9]|[12][0-9]|30)$/.test(body.uid))fail('invalid',400);
   const target=await one("SELECT u.* FROM users u JOIN account_credentials c ON c.user_id=u.id WHERE c.email=? AND u.account_type='permanent' AND u.disabled=0",body.email.trim().toLowerCase());
   if(!target||target.role==='owner'||(body.role==='user'&&target.uid!==body.uid))fail();
   const slot=await one('SELECT * FROM permanent_uid_ledger WHERE uid=?',body.uid);if(!slot||(slot.status!=='reserved'&&!(slot.status==='assigned'&&slot.user_id===target.id&&target.uid===body.uid)))fail('reservedUnavailable',409);

@@ -12,7 +12,7 @@
       --bg: #f7f6f2;
       --surface: rgba(247, 246, 242, 0.84);
       --text: #202124;
-      --muted: #777872;
+      --muted: #6d6e68;
       --line: #d9d7d0;
       --nav-text: #3f4042;
       --nav-hover: #111214;
@@ -647,7 +647,7 @@ background: linear-gradient(90deg, var(--quote-a), var(--quote-b), var(--quote-c
       .scroll-rail { display: none; }
       .hero-inner, .section { padding-left: 20px; padding-right: 20px; }
       .hero-inner {
-        padding-top: 128px;
+        padding-top: 156px;
         padding-bottom: 30px;
         grid-template-rows: 1fr auto auto;
         row-gap: 32px;
@@ -790,8 +790,9 @@ background: linear-gradient(90deg, var(--quote-a), var(--quote-b), var(--quote-c
     /* Keep links above .hero-inner (z-index: 2), below the fixed header and its menus. */
     z-index: 3;
     position: absolute; top: 92px; left: 20px; right: 20px;
-    display: flex; gap: 24px; font-size: 11px; color: var(--muted); line-height: 1.4;
+    display: flex; gap: clamp(12px,4vw,24px); font-size: 11px; color: var(--muted); line-height: 1.4;
   }
+  .mobile-page-nav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   .mobile-page-nav a:hover { color: var(--text); }
 }
 @media (max-width: 480px) {
@@ -807,3 +808,28 @@ html:is([lang="zh-CN"], [lang="zh-Hant"]) :is(h1, .practice-head h2, .practice-t
 
 /* Use vector link arrows so mobile platforms cannot substitute emoji glyphs. */
 :is(.arrow, .note-arrow) > svg { display: block; flex-shrink: 0; }
+
+/* Keyboard shortcut past repeated navigation; invisible until focused. */
+.skip-link { position: fixed; left: 16px; top: 8px; z-index: 2000; transform: translateY(-200%); padding: 10px 16px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
+
+html[data-localizing] body { visibility: hidden; }
+
+@keyframes studio-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes studio-dialog-out { to { opacity: 0; transform: translateY(6px) scale(.985); } }
+@keyframes studio-shade-out { to { opacity: 0; } }
+@keyframes studio-shade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: studio-dialog-in 240ms cubic-bezier(.2,.75,.25,1) both; }
+  dialog[open]::backdrop { animation: studio-shade-in 240ms ease-out both; }
+  dialog[open][data-closing] { animation-name: studio-dialog-out; }
+  dialog[open][data-closing]::backdrop { animation-name: studio-shade-out; }
+  dialog[open][data-closing], dialog[open][data-closing]::backdrop {
+    animation-duration: 180ms;
+    animation-timing-function: ease-in;
+  }
+}

@@ -1,3 +1,4 @@
+import {authLanguage} from '../frontend/assets/interactive/auth-input.js';
 // Transactional only: no remote images, tracking, receiving-inbox assumptions, or user HTML.
 const messages={
  en:{lang:'en',verify:'Verify your email',reset:'Reset your password',verifyBody:'Confirm your email to activate your permanent Qihang Studio account.',upgradeBody:'For a guest upgrade, return to the original signed-in browser; your existing identity and contributions will be preserved.',resetBody:'You requested a password reset for your Qihang Studio account. Choose a new password using the link below. Your UID and contributions stay the same; previous sessions will be signed out after the reset.',verifyExpiry:'This single-use link expires in 1 hour.',resetExpiry:'This single-use link expires in 30 minutes.',ignore:'If you did not make this request, ignore this email. No action is needed.',fallback:'If the button does not work, copy this link into your browser:',password:'To verify, enter the password you chose when making this request.'},
@@ -10,9 +11,10 @@ export const escapeEmailHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&
 export function authEmail({origin,purpose,secret,language='en'}){
  const url=new URL(origin);
  if(url.origin!==origin||url.username||url.password||!['http:','https:'].includes(url.protocol)||!['signup','upgrade','reset'].includes(purpose)||!/^[a-f0-9]{64}$/.test(secret))throw new Error('Invalid authentication email parameters');
- const words=messages[language]||messages.en,reset=purpose==='reset';
+ const key=authLanguage(language)||'en';
+ const words=messages[key],reset=purpose==='reset';
  const title=words[reset?'reset':'verify'],body=words[reset?'resetBody':'verifyBody'],expiry=words[reset?'resetExpiry':'verifyExpiry'];
- const link=origin+'/account/#'+(reset?'reset':'verify')+'='+secret;
+ const link=origin+'/account/?locale='+(key==='zh'?'zh-CN':key)+'#'+(reset?'reset':'verify')+'='+secret;
  // Only upgrades need the original-browser instruction.
  const intro=purpose==='upgrade'?[body,words.upgradeBody].join(' '):body;
  const lines=[intro,...(reset?[]:[words.password]),expiry,words.ignore];

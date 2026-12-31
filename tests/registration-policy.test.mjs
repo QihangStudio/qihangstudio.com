@@ -17,7 +17,7 @@ test('designated email verifies as ordinary permanent identity, never auto-claim
  const e=setup();assert.equal((await request(e,'/api/account/signup',{...details,email:'CREATOR@example.test'})).response.status,202);
  const secret=e.mail[0].text.match(/#verify=([a-f0-9]{64})/)[1];
  const verified=await request(e,'/api/account/verify',{token:secret,password:details.password});assert.equal(verified.response.status,200);
- assert.equal(verified.data.user.role,'user');assert(verified.data.user.uid>='00000011');
+ assert.equal(verified.data.user.role,'user');assert(verified.data.user.uid>='10000000');
  assert.equal(e.db.prepare("SELECT status FROM permanent_uid_ledger WHERE uid='00000001'").get().status,'reserved');
  assert.equal((await request(e,'/api/account/login',details)).response.status,200);
 });

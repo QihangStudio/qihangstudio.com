@@ -29,6 +29,6 @@ test('IP_SALT, secret and token are required outside development; provider failu
  const original=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;throw new Error('simulated network failure');};
  try{for(const key of ['IP_SALT','TURNSTILE_SECRET','turnstile'])for(const route of ['register','account/signup']){
   const e=turnstileEnv(),body={...details};if(key==='turnstile')delete body.turnstile;else delete e[key];
-  assert.equal((await turnstileRequest(e,route,body)).status,503);assert.equal(e.mail.length,0);
+  assert.equal((await turnstileRequest(e,route,body)).status,key==='turnstile'?403:503);assert.equal(e.mail.length,0);
  }assert.equal(calls,0);assert.equal((await turnstileRequest(turnstileEnv(),'register',details)).status,503);}finally{globalThis.fetch=original;}
 });

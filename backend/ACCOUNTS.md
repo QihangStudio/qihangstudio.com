@@ -4,7 +4,7 @@ Updated 2026-12-08. The later [official identity / reserved UID extension](OFFIC
 
 ## 1. Architecture and data safety
 
-Internal UUIDs remain immutable and never recycled. All sessions, comments, replies, Likes, feedback and credentials reference that internal ID. Public UIDs are strings: Guest `0000`–`9999`; ordinary Permanent `00000011`–`99999999` (00000000 is system-only; 00000001–00000010 are reserved). A public UID is never an authentication credential or an ownership lookup key.
+Internal UUIDs remain immutable and never recycled. All sessions, comments, replies, Likes, feedback and credentials reference that internal ID. Public UIDs are strings: Guest `0000`–`9999`; ordinary Permanent `10000000`–`99999999` (00000000 is system-only; 00000001–00000030 are reserved). A public UID is never an authentication credential or an ownership lookup key.
 
 Before changing schema, remote read-only inspection confirmed **0 users, 0 comments, 0 sessions**, with migrations 0001/0002. Local development data was retained rather than assumed disposable. Both databases were exported to ignored `private/backups/account-refactor-2026-12-08/local-before.sql` and `remote-before.sql`; backup files were verified nonempty. No remote migration or user-data mutation was executed. Keep backups private and out of `frontend` and Git.
 

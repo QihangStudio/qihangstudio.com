@@ -126,4 +126,4 @@ The presentation/admin documents load their essential stylesheet directly in `<h
 
 ## Official identity and reserved UIDs
 
-The local-only 0007 extension seeds Qihang Studio UID 00000000 as a fixed non-login principal, reserves human staff UIDs 00000001–00000010 and allocates public permanent UIDs only from 00000011 upward. Owner initialization is not performed until an explicitly configured verified email passes protected Access setup. See [official identity handoff](OFFICIAL-IDENTITIES.md) for role boundaries, exact procedures, immutable audit and current test status. No announcement feed or sample official content was added.
+The 0007 and 0010 migration sequence seeds Qihang Studio UID 00000000 as a fixed non-login principal, reserves human staff UIDs 00000001–00000030 and allocates public permanent UIDs only from 10000000 upward. Owner initialization is not performed until an explicitly configured verified email passes protected Access setup. See [official identity handoff](OFFICIAL-IDENTITIES.md) for role boundaries, exact procedures, immutable audit and current test status. No announcement feed or sample official content was added.

@@ -51,6 +51,10 @@
     image.alt = source.alt;
     image.src = links[current].href;
     updatePosition();
+    const id=links[current].closest('.gallery-artwork').querySelector('[data-artwork-like]').dataset.artworkLike;
+    dialog.dataset.artwork=id;
+    history.replaceState(null,'','#artwork-'+id);
+    document.dispatchEvent(new CustomEvent('studio:artwork-change',{detail:{id}}));
   }
 
   image.addEventListener('load', () => { image.hidden = false; });
@@ -81,10 +85,11 @@
       openViewer(links.indexOf(link), link);
     });
   });
-  closeButton.addEventListener('click', () => dialog.close());
+  closeButton.addEventListener('click', () => window.closeStudioDialog(dialog));
   dialog.querySelector('[data-viewer-previous]').addEventListener('click', () => showArtwork(current - 1));
   dialog.querySelector('[data-viewer-next]').addEventListener('click', () => showArtwork(current + 1));
   dialog.addEventListener('keydown', event => {
+    if(document.querySelector('#shareDialog[open],.identity-dialog[open]'))return;
     if (event.key === 'Tab') {
       const controls = [...dialog.querySelectorAll('button:not([disabled])')];
       const first = controls[0];
@@ -101,9 +106,10 @@
       event.preventDefault();
       showArtwork(current + (event.key === 'ArrowLeft' ? -1 : 1));
     }
-    // Escape uses the native dialog cancel/close behavior.
+    // Escape is handled by the shared dialog cancel listener.
   });
   dialog.addEventListener('close', () => {
+    history.replaceState(null,'',location.pathname+location.search);
     document.documentElement.classList.remove('gallery-viewing');
     if (savedBodyStyle === null) document.body.removeAttribute('style');
     else document.body.setAttribute('style', savedBodyStyle);
@@ -111,6 +117,8 @@
     opener?.focus({ preventScroll: true });
     document.dispatchEvent(new Event('studio:content-resize'));
   });
+  const shared=allLinks.find(link=>'#'+link.closest('.gallery-artwork').querySelector('[id^=artwork-]').id===location.hash);
+  if(shared)openViewer(links.indexOf(shared),shared);
   document.addEventListener('studio:language-change', () => {
     document.title = `${document.getElementById('gallery-title').textContent} — Qihang Studio`;
     if (dialog.open) updatePosition();

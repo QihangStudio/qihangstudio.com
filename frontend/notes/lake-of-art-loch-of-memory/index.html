@@ -108,31 +108,45 @@
   </header>
   <nav class="mobile-page-nav" aria-label="Primary navigation" data-i18n-aria-label="nav.label"><a href="../../solutions/index.html" data-i18n="nav.solutions">Solutions</a><a href="../../gallery/index.html" data-i18n="nav.gallery">Gallery</a><a href="../index.html" data-i18n="nav.notes">Notes</a><a href="../../about/index.html" data-i18n="nav.about">About</a></nav>
 <main class="interactive-main" id="top">
-  <div id="experienceGate"><span class="interactive-kicker" data-i18n="notes.interactive">INTERACTIVE NOTE</span><h1 lang="en">Lake of Art, Loch of Memory</h1><p data-ui="entryHelp">Log in or continue as a guest to enter this Interactive Note.</p><button type="button" id="enterNote" data-ui="login" disabled>Login</button><p id="gateStatus" role="status"></p></div>
+  <div id="experienceGate"><span class="interactive-kicker" data-i18n="notes.interactive">INTERACTIVE NOTE</span><h1 data-work-title>Lake of Art, Loch of Memory</h1><p data-ui="entryHelp">Log in or continue as a guest to enter this Interactive Note.</p><button type="button" id="enterNote" data-ui="login" disabled>Login</button><p id="gateStatus" role="status"></p></div>
   <div id="experience" hidden>
-    <header class="interactive-heading"><span class="interactive-kicker" data-i18n="notes.interactive">INTERACTIVE NOTE</span><h1 lang="en">Lake of Art, Loch of Memory</h1><p id="workSubtitle"></p></header>
+    <header class="interactive-heading"><span class="interactive-kicker" data-i18n="notes.interactive">INTERACTIVE NOTE</span><h1 data-work-title>Lake of Art, Loch of Memory</h1><p id="workSubtitle"></p></header>
     <div class="experience-grid">
       <section class="presentation-region" aria-label="Presentation">
-        <div class="slide-shell" id="slideShell" tabindex="0" aria-label="Presentation canvas"><div id="slideCanvas"></div></div>
-        <div class="playback-controls"><button id="previousSlide" data-ui="previous"></button><button id="nextSlide" data-ui="next"></button><button id="playEffects" data-ui="play"></button><span id="slideCount" aria-live="polite"></span><button id="fullscreen" data-ui="fullscreen"></button></div>
-        <progress id="slideProgress" max="12" value="1" aria-label="Slide progress"></progress>
+        <div class="slide-shell" id="slideShell" tabindex="0" aria-label="Presentation canvas" aria-describedby="slideNavigation"><div id="slideCanvas"></div></div><p class="sr-only" id="slideNavigation" data-ui="slideNavigation"></p>
+        <div class="playback-controls"><button type="button" id="firstSlide" disabled data-control="firstSlide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg><span class="control-label"></span></button><button type="button" id="previousSlide" disabled data-control="previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span class="control-label"></span></button><button type="button" id="nextSlide" disabled data-control="next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span class="control-label"></span></button><button type="button" id="lastSlide" disabled data-control="lastSlide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m5 6 6 6-6 6M13 6l6 6-6 6"/></svg><span class="control-label"></span></button><button type="button" id="playEffects" disabled data-ui="play"></button><span id="slideCount" aria-live="polite"></span><button type="button" id="fullscreen" disabled data-control="fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg><span class="control-label"></span></button></div>
+        <p class="slide-navigation-hint" data-ui="slideNavigationHint"></p>
+        <progress id="slideProgress" max="1" value="1" aria-label="Slide progress"></progress>
       </section>
-      <div class="social-tools"><button id="workLike" aria-pressed="false"><span aria-hidden="true">♡</span> <span data-ui="like"></span> <span id="workLikes">0</span></button><button id="openComments" aria-expanded="false" aria-controls="commentsPanel" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z"/></svg><span data-ui="comments"></span></button><button id="shareWork"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v8h14v-8"/></svg><span data-ui="share"></span></button></div>
+      <div class="social-tools"><button id="workLike" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span id="workLikes">0</span></button><button id="openComments" aria-expanded="false" aria-controls="commentsPanel" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z"/></svg><span id="workComments">0</span></button><button id="shareWork"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v8h14v-8"/></svg><span id="workShares">0</span></button></div>
       <aside class="comments-panel" id="commentsPanel" hidden aria-labelledby="thoughtsTitle">
-        <header><h2 id="thoughtsTitle" data-ui="audience"></h2><button id="closeComments" data-ui="close"></button></header>
-        <div class="comment-tabs"><button data-comments-tab="slide" aria-pressed="true" data-ui="thisSlide"></button><button data-comments-tab="all" aria-pressed="false" data-ui="allThoughts"></button></div>
+        <h2 class="sr-only" id="thoughtsTitle" data-ui="audience"></h2>
         <label class="sort-label"><select id="commentSort" aria-label="Sort"><option value="newest" data-ui="newest"></option><option value="oldest" data-ui="oldest"></option></select></label>
         <div class="comments-feed" id="commentsFeed" aria-live="polite"></div>
-        <form id="commentComposer"><p id="slideQuestion"></p><p id="replyIndicator" hidden><span id="replyName"></span><button type="button" id="cancelReply" data-ui="cancelReply"></button></p>
-          <fieldset class="comment-visibility"><label><input type="radio" name="visibility" value="private" checked><span data-ui="private"></span></label><label><input type="radio" name="visibility" value="public"><span data-ui="public"></span></label></fieldset><p id="visibilityHelp"></p>
-          <label class="sr-only" for="commentText" data-ui="thoughts"></label><textarea id="commentText" rows="3" maxlength="560"></textarea>
+        <form id="commentComposer"><p id="replyIndicator" hidden><span id="replyName"></span><button type="button" id="cancelReply" data-ui="cancelReply"></button></p>
+          <fieldset class="comment-visibility" hidden><label><input type="radio" name="visibility" value="private" disabled><span data-ui="private"></span></label><label><input type="radio" name="visibility" value="public" checked><span data-ui="public"></span></label></fieldset><p id="visibilityHelp"></p>
+          <label class="sr-only" for="commentText" data-ui="thoughts"></label><textarea id="commentText" rows="2" maxlength="560"></textarea>
           <div class="composer-actions"><span id="characterCount">0 / 280</span><button type="submit" id="sendComment" disabled aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/></svg></button></div>
           <p id="commentStatus" role="status"></p></form>
       </aside>
     </div><p id="experienceStatus" role="status"></p>
   </div>
 </main>
-<dialog id="shareDialog" class="share-dialog"><h2 data-ui="share"></h2><button data-share="full" data-ui="fullWork"></button><button data-share="slide" data-ui="currentSlide"></button><button id="closeShare" data-ui="close"></button><p id="shareStatus" role="status"></p></dialog>
+<dialog id="shareDialog" class="share-dialog" aria-labelledby="shareTitle">
+ <header><h2 id="shareTitle" data-ui="shareWhole"></h2><button type="button" id="closeShare" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+ <p data-ui="shareIntro"></p>
+ <label class="sr-only" for="shareURL" data-ui="shareCopy"></label><input id="shareURL" readonly dir="ltr">
+ <div class="share-options">
+  <button type="button" data-share-channel="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg><span data-ui="shareCopy"></span></button>
+  <button type="button" data-share-channel="messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4V4Z"/></svg><span data-ui="shareMessages"></span></button>
+  <button type="button" data-share-channel="instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></svg><span data-ui="shareInstagram"></span></button>
+  <button type="button" data-share-channel="wechat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14H8l-4 3v-5a6 6 0 1 1 11-6M20 14v6l-3-2h-4a5 5 0 1 1 7-4Z"/></svg><span data-ui="shareWechat"></span></button>
+ </div>
+ <section data-share-detail="messages" hidden><p data-ui="shareMessagesHelp"></p><div class="share-actions"><button type="button" data-share-copy="messages" data-ui="shareCopy"></button><a href="sms:" data-share-launch="messages" data-ui="shareOpenMessages"></a></div></section>
+ <section data-share-detail="instagram" hidden><p data-ui="shareInstagramHelp"></p><div class="share-actions"><button type="button" data-share-copy="instagram" data-ui="shareCopy"></button><a href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener noreferrer" data-share-launch="instagram" data-ui="shareOpenInstagram"></a></div></section>
+ <section data-share-detail="wechat" hidden><p data-ui="shareWechatHelp"></p><img id="shareQR" src="../../assets/share/lalm-qr.png" width="224" height="224" alt=""><div class="share-actions"><button type="button" data-share-copy="wechat" data-ui="shareCopy"></button><a href="../../assets/share/lalm-qr.png" download="qihang-studio-wechat.png" data-share-launch="wechat" data-ui="shareSaveQR"></a></div></section>
+ <p class="share-metric" data-ui="shareMetric"></p><p id="shareStatus" role="status" aria-live="polite"></p>
+</dialog>
   <div class="section">
     <footer>
       <span>© 2026 Qihang Studio</span>
@@ -143,8 +157,6 @@
           rel="noopener noreferrer">
           GitHub
         </a>
-        <a href="#">LinkedIn</a>
-        <a href="mailto:hello@example.com" data-i18n="footer.email">Email</a>
       </div>
     </footer>
   </div>

@@ -8,13 +8,14 @@ Implemented and tested locally on 2026-12-08. Migration 0007 is applied locally 
 |---|---|---|
 | 00000000 | Qihang Studio | Seeded non-login system principal |
 | 00000001 | Primary human Owner | Reserved, unassigned |
-| 00000002–00000010 | Approved future administrators/moderators | Reserved, unassigned |
-| 00000011–99999999 | Ordinary permanent registrations/upgrades | Randomly allocated, never recycled |
+| 00000002–00000030 | Approved future administrators/moderators | Reserved, unassigned |
+| 00000031–09999999 | Excluded from new allocations | Existing identities retained |
+| 10000000–99999999 | Ordinary permanent registrations/upgrades | Sequentially allocated, never recycled |
 | 0000–9999 | Guests | Existing independent recyclable namespace |
 
 All UIDs remain strings. Immutable internal UUIDs are the only ownership/foreign-key identity. Roles are explicit `user`, `moderator`, `admin`, `owner` fields, separate from `account_type`. The system principal has no human role, no password credentials, no sessions, no expiry and a fixed name/avatar record. Its UID/name/type cannot be changed through application APIs or ordinary database updates.
 
-The public permanent allocator uses a cryptographically random offset in the non-reserved range. Database insert guards reject reserved UIDs and elevated roles on ordinary account creation; guest conversion must remain role `user` and choose a regular UID. All eleven reserved ledger entries exist before registration can run. If migration finds a conflicting pre-existing low UID, it fails and rolls back rather than overwriting a user. Resolve such a conflict only through a separately reviewed migration and backup; current local/remote data had no such permanent accounts.
+The public permanent allocator uses a transactional cursor starting at 10000000, skipping assigned and retired numbers. Database insert guards reject reserved UIDs and elevated roles on ordinary account creation; guest conversion must remain role `user` and choose a regular UID. All 31 reserved ledger entries exist before registration can run. If migration finds a conflicting pre-existing low UID, it fails and rolls back rather than overwriting a user. Resolve such a conflict only through a separately reviewed migration and backup; current local/remote data had no such permanent accounts.
 
 `permanent_uid_ledger` now records `reserved`, `assigned`, `retired`, allocation time and retirement time. UID rows cannot be deleted. Only a matching, unconsumed server-created administrative grant can transition an assigned UID to retired or claim a reserved UID. A partial unique index permits only one currently assigned UID per internal user while retaining all retired allocations forever. Once assigned, a reserved UID cannot be allocated to a different internal identity, even after demotion or deletion.
 
@@ -59,7 +60,7 @@ An initialized Owner with valid Access may POST `/api/admin/identity` with JSON:
 
 The target must already be a verified enabled permanent account. The server resolves its immutable ID from the verified email, creates a one-use grant, changes UID/role atomically, retires the old permanent UID, consumes the audit grant and revokes target sessions. Comments, replies, Likes, profile and credentials retain their original internal owner.
 
-Supported elevated target roles are `moderator` and `admin` in slots 00000002–00000010. Role `user` demotes an existing holder **without changing or freeing its reserved UID**. An already used/retired UID cannot be transferred to another account. Concurrent claims produce one winner; losing transactions restore the target's old UID/role/ledger and leave no pending grant. Moving an administrator between unused reserved slots retires the previous slot permanently.
+Supported elevated target roles are `moderator` and `admin` in slots 00000002–00000030. Role `user` demotes an existing holder **without changing or freeing its reserved UID**. An already used/retired UID cannot be transferred to another account. Concurrent claims produce one winner; losing transactions restore the target's old UID/role/ledger and leave no pending grant. Moving an administrator between unused reserved slots retires the previous slot permanently.
 
 Role assignment does not edit Cloudflare Access policies or `ADMIN_EMAILS`. Add the approved staff identity to those independent gates through the owner's normal configuration process before expecting admin access. Demotion immediately fails the application-role check even if the person's Access session remains valid.
 

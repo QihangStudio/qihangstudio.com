@@ -1,22 +1,90 @@
 // Merged into the existing copy dictionaries; no separate language preference.
 export const accountCopy={
- en:{logIn:'Log In',signUp:'Sign Up',guest:'Continue as Guest',upgrade:'Make Account Permanent',email:'Email',password:'Password',confirmPassword:'Confirm Password',verifyEmail:'Verify Email',forgotPassword:'Forgot Password',resetPassword:'Reset Password',emailSent:'If this request is eligible, an email with the next steps has been sent. Check your inbox and spam folder.',passwordInvalid:'Use at least six characters and avoid common passwords. Maximum: 4096 UTF-8 bytes.',passwordMismatch:'The passwords do not match.',credentialsInvalid:'The email or password is incorrect, or the email is not verified.',invalidToken:'This link has expired or has already been used. Request a new email.',mailUnavailable:'Email service is not configured or is temporarily unavailable. Guest access remains available.',passwordChanged:'Password changed. Other sessions have been signed out.',verified:'Email verified. Your account is now permanent.',duplicate:"You've already posted this comment.",cooldown:'You are posting too frequently. Please try again in {seconds} seconds.',emailAlreadyRegistered:'If this email is already registered, log in or reset its password. Accounts are never merged.',verifyHelp:'Enter the password chosen for this request to verify your email. For a guest upgrade, use the original signed-in browser.',resetHelp:'Choose a new password. All previous sessions will be revoked.',permanent:'Verified account',emailInstructions:'A verification email will be sent. Your guest identity stays available until verification.',wait:'Please wait…'},
- zh:{logIn:'登录',signUp:'注册',guest:'以访客身份继续',upgrade:'转为永久账户',email:'邮箱',password:'密码',confirmPassword:'确认密码',verifyEmail:'验证邮箱',forgotPassword:'忘记密码',resetPassword:'重置密码',emailSent:'如果此请求符合条件，我们已发送后续步骤邮件。请检查收件箱和垃圾邮件。',passwordInvalid:'密码至少六个字符，请避免常见密码。最多 4096 个 UTF-8 字节。',passwordMismatch:'两次输入的密码不一致。',credentialsInvalid:'邮箱或密码不正确，或邮箱尚未验证。',invalidToken:'链接已过期或已使用，请重新请求邮件。',mailUnavailable:'邮件服务尚未配置或暂时不可用，仍可使用访客身份。',passwordChanged:'密码已修改，其他会话已退出。',verified:'邮箱验证成功，账户已转为永久账户。',duplicate:'你已经发送过相同的评论。',cooldown:'发送太频繁，请在 {seconds} 秒后重试。',emailAlreadyRegistered:'如果邮箱已注册，请登录或重置密码。账户不会自动合并。',verifyHelp:'请输入申请时设置的密码以验证邮箱。升级访客账户时，请使用原先已登录的浏览器。',resetHelp:'请设置新密码，之前的所有会话将退出。',permanent:'已验证账户',emailInstructions:'我们将发送验证邮件。验证完成前，访客身份仍可使用。',wait:'请稍候…'},
- 'zh-Hant':{logIn:'登入',signUp:'註冊',guest:'以訪客身分繼續',upgrade:'轉為永久帳戶',email:'電子郵件',password:'密碼',confirmPassword:'確認密碼',verifyEmail:'驗證電子郵件',forgotPassword:'忘記密碼',resetPassword:'重設密碼',emailSent:'如果此請求符合條件，我們已寄送後續步驟郵件。請檢查收件匣與垃圾郵件。',passwordInvalid:'密碼至少六個字元，請避免常見密碼。最多 4096 個 UTF-8 位元組。',passwordMismatch:'兩次輸入的密碼不一致。',credentialsInvalid:'電子郵件或密碼不正確，或尚未驗證。',invalidToken:'連結已過期或已使用，請重新申請郵件。',mailUnavailable:'郵件服務尚未設定或暫時無法使用，仍可使用訪客身分。',passwordChanged:'密碼已變更，其他工作階段已登出。',verified:'電子郵件驗證成功，帳戶已轉為永久帳戶。',duplicate:'你已經傳送過相同的評論。',cooldown:'傳送太頻繁，請在 {seconds} 秒後重試。',emailAlreadyRegistered:'如果電子郵件已註冊，請登入或重設密碼。帳戶不會自動合併。',verifyHelp:'請輸入申請時設定的密碼以驗證電子郵件。升級訪客帳戶時，請使用原先已登入的瀏覽器。',resetHelp:'請設定新密碼，之前的所有工作階段將登出。',permanent:'已驗證帳戶',emailInstructions:'我們將寄送驗證郵件。驗證完成前，訪客身分仍可使用。',wait:'請稍候…'},
- ja:{logIn:'ログイン',signUp:'新規登録',guest:'ゲストとして続ける',upgrade:'正式アカウントにする',email:'メールアドレス',password:'パスワード',confirmPassword:'パスワードの確認',verifyEmail:'メールを確認',forgotPassword:'パスワードを忘れた場合',resetPassword:'パスワードを再設定',emailSent:'条件を満たすリクエストには、次の手順をメールで送信しました。迷惑メールもご確認ください。',passwordInvalid:'6文字以上で、よく使われるパスワードを避けてください。上限はUTF-8で4096バイトです。',passwordMismatch:'パスワードが一致しません。',credentialsInvalid:'メールまたはパスワードが正しくないか、メールが未確認です。',invalidToken:'リンクは期限切れ、または使用済みです。メールを再度リクエストしてください。',mailUnavailable:'メールサービスが未設定、または一時的に利用できません。ゲストとして利用できます。',passwordChanged:'パスワードを変更し、ほかのセッションを終了しました。',verified:'メールを確認し、正式アカウントになりました。',duplicate:'同じコメントをすでに投稿しています。',cooldown:'投稿が多すぎます。{seconds}秒後にお試しください。',emailAlreadyRegistered:'登録済みのメールでは、ログインまたはパスワードの再設定を行ってください。アカウントは統合されません。',verifyHelp:'申請時に設定したパスワードを入力してください。ゲストの移行には、元のログイン済みブラウザーを使用してください。',resetHelp:'新しいパスワードを設定してください。以前のすべてのセッションは終了します。',permanent:'確認済みアカウント',emailInstructions:'確認メールを送信します。確認が完了するまではゲストとして利用できます。',wait:'お待ちください…'},
- fr:{logIn:'Se connecter',signUp:'Créer un compte',guest:'Continuer comme invité',upgrade:'Rendre le compte permanent',email:'Adresse e-mail',password:'Mot de passe',confirmPassword:'Confirmer le mot de passe',verifyEmail:'Vérifier l’adresse e-mail',forgotPassword:'Mot de passe oublié',resetPassword:'Réinitialiser le mot de passe',emailSent:'Si cette demande est éligible, un e-mail contenant les prochaines étapes a été envoyé. Vérifiez aussi les courriers indésirables.',passwordInvalid:'Utilisez au moins six caractères et évitez les mots de passe courants. Maximum : 4096 octets UTF-8.',passwordMismatch:'Les mots de passe ne correspondent pas.',credentialsInvalid:'Adresse ou mot de passe incorrect, ou adresse non vérifiée.',invalidToken:'Ce lien a expiré ou a déjà été utilisé. Demandez un nouvel e-mail.',mailUnavailable:'Le service e-mail n’est pas configuré ou est indisponible. L’accès invité reste disponible.',passwordChanged:'Mot de passe modifié. Les autres sessions ont été fermées.',verified:'Adresse vérifiée. Votre compte est désormais permanent.',duplicate:'Vous avez déjà publié ce commentaire.',cooldown:'Vous publiez trop vite. Réessayez dans {seconds} secondes.',emailAlreadyRegistered:'Si cette adresse est déjà inscrite, connectez-vous ou réinitialisez le mot de passe. Les comptes ne sont jamais fusionnés.',verifyHelp:'Saisissez le mot de passe choisi lors de la demande. Pour convertir un compte invité, utilisez le navigateur initial déjà connecté.',resetHelp:'Choisissez un nouveau mot de passe. Toutes les anciennes sessions seront révoquées.',permanent:'Compte vérifié',emailInstructions:'Un e-mail de vérification sera envoyé. L’identité invitée reste disponible jusqu’à la vérification.',wait:'Veuillez patienter…'}
+ en:{logIn:'Login',signUp:'Sign Up',guest:'Guest',upgrade:'Make Account Permanent',email:'Email',password:'Password',confirmPassword:'Confirm Password',verifyEmail:'Verify Email',forgotPassword:'Forgot Password',resetPassword:'Reset Password',emailSent:'If this request is eligible, an email with the next steps has been sent. Check your inbox and spam folder.',passwordInvalid:'Use at least six characters and avoid common passwords. Maximum: 4096 UTF-8 bytes.',passwordMismatch:'The passwords do not match.',credentialsInvalid:'The email or password is incorrect, or the email is not verified.',
+  emailInvalid:"Enter a valid email address.",
+  mailFailed:"We couldn’t send the email. Try again later.",
+  mailUnavailable:"Email service is not configured.",
+  serviceConfig:"The service is not configured correctly.",
+  unavailable:"Service temporarily unavailable. Try again later.",
+  networkError:"Connection failed. Please try again.",
+  mailRate:"Too many email requests. Try again later.",
+  invalidToken:"Invalid link. Request a new email.",
+  tokenExpired:"This link has expired. Request a new email.",
+  tokenUsed:"This link has already been used. Try logging in.",
+  verificationPassword:"Enter the password you chose when requesting this email.",
+  challengeRequired:"Complete the security check.",
+  passwordChanged:'Password changed. Other sessions have been signed out.',verified:'Email verified. Your account is now permanent.',duplicate:"You've already posted this comment.",cooldown:'You are posting too frequently. Please try again in {seconds} seconds.',emailAlreadyRegistered:'If this email is already registered, log in or reset its password. Accounts are never merged.',verifyHelp:'Enter the password chosen for this request to verify your email. For a guest upgrade, use the original signed-in browser.',resetHelp:'Choose a new password. All previous sessions will be revoked.',permanent:'Verified account',emailInstructions:'A verification email will be sent. Your guest identity stays available until verification.',wait:'Please wait…'},
+ zh:{logIn:'登录',signUp:'注册',guest:'访客',upgrade:'转为永久账户',email:'邮箱',password:'密码',confirmPassword:'确认密码',verifyEmail:'验证邮箱',forgotPassword:'忘记密码',resetPassword:'重置密码',emailSent:'如果此请求符合条件，我们已发送后续步骤邮件。请检查收件箱和垃圾邮件。',passwordInvalid:'密码至少六个字符，请避免常见密码。最多 4096 个 UTF-8 字节。',passwordMismatch:'两次输入的密码不一致。',credentialsInvalid:'邮箱或密码不正确，或邮箱尚未验证。',
+  emailInvalid:"请输入格式正确的邮箱地址。",
+  mailFailed:"邮件发送失败，请稍后重试。",
+  mailUnavailable:"邮件服务尚未正确配置。",
+  serviceConfig:"服务配置异常，请稍后再试。",
+  unavailable:"服务暂时不可用，请稍后重试。",
+  networkError:"网络连接失败，请重试。",
+  mailRate:"邮件请求过于频繁，请稍后再试。",
+  invalidToken:"链接无效，请重新申请邮件。",
+  tokenExpired:"链接已过期，请重新申请邮件。",
+  tokenUsed:"此链接已使用，请尝试登录。",
+  verificationPassword:"请输入申请验证邮件时设置的密码。",
+  challengeRequired:"请完成人机验证。",
+  passwordChanged:'密码已修改，其他会话已退出。',verified:'邮箱验证成功，账户已转为永久账户。',duplicate:'你已经发送过相同的评论。',cooldown:'发送太频繁，请在 {seconds} 秒后重试。',emailAlreadyRegistered:'如果邮箱已注册，请登录或重置密码。账户不会自动合并。',verifyHelp:'请输入申请时设置的密码以验证邮箱。升级访客账户时，请使用原先已登录的浏览器。',resetHelp:'请设置新密码，之前的所有会话将退出。',permanent:'已验证账户',emailInstructions:'我们将发送验证邮件。验证完成前，访客身份仍可使用。',wait:'请稍候…'},
+ 'zh-Hant':{logIn:'登入',signUp:'註冊',guest:'訪客',upgrade:'轉為永久帳戶',email:'電子郵件',password:'密碼',confirmPassword:'確認密碼',verifyEmail:'驗證電子郵件',forgotPassword:'忘記密碼',resetPassword:'重設密碼',emailSent:'如果此請求符合條件，我們已寄送後續步驟郵件。請檢查收件匣與垃圾郵件。',passwordInvalid:'密碼至少六個字元，請避免常見密碼。最多 4096 個 UTF-8 位元組。',passwordMismatch:'兩次輸入的密碼不一致。',credentialsInvalid:'電子郵件或密碼不正確，或尚未驗證。',
+  emailInvalid:"請輸入格式正確的電子郵件地址。",
+  mailFailed:"郵件傳送失敗，請稍後再試。",
+  mailUnavailable:"郵件服務尚未正確設定。",
+  serviceConfig:"服務設定異常，請稍後再試。",
+  unavailable:"服務暫時無法使用，請稍後再試。",
+  networkError:"網路連線失敗，請重試。",
+  mailRate:"郵件請求過於頻繁，請稍後再試。",
+  invalidToken:"連結無效，請重新申請郵件。",
+  tokenExpired:"連結已過期，請重新申請郵件。",
+  tokenUsed:"此連結已使用，請嘗試登入。",
+  verificationPassword:"請輸入申請驗證郵件時設定的密碼。",
+  challengeRequired:"請完成人機驗證。",
+  passwordChanged:'密碼已變更，其他工作階段已登出。',verified:'電子郵件驗證成功，帳戶已轉為永久帳戶。',duplicate:'你已經傳送過相同的評論。',cooldown:'傳送太頻繁，請在 {seconds} 秒後重試。',emailAlreadyRegistered:'如果電子郵件已註冊，請登入或重設密碼。帳戶不會自動合併。',verifyHelp:'請輸入申請時設定的密碼以驗證電子郵件。升級訪客帳戶時，請使用原先已登入的瀏覽器。',resetHelp:'請設定新密碼，之前的所有工作階段將登出。',permanent:'已驗證帳戶',emailInstructions:'我們將寄送驗證郵件。驗證完成前，訪客身分仍可使用。',wait:'請稍候…'},
+ ja:{logIn:'ログイン',signUp:'登録',guest:'ゲスト',upgrade:'正式アカウントにする',email:'メールアドレス',password:'パスワード',confirmPassword:'パスワードの確認',verifyEmail:'メールを確認',forgotPassword:'パスワードを忘れた場合',resetPassword:'パスワードを再設定',emailSent:'条件を満たすリクエストには、次の手順をメールで送信しました。迷惑メールもご確認ください。',passwordInvalid:'6文字以上で、よく使われるパスワードを避けてください。上限はUTF-8で4096バイトです。',passwordMismatch:'パスワードが一致しません。',credentialsInvalid:'メールまたはパスワードが正しくないか、メールが未確認です。',
+  emailInvalid:"正しい形式のメールアドレスを入力してください。",
+  mailFailed:"メールを送信できませんでした。しばらくしてから再度お試しください。",
+  mailUnavailable:"メールサービスの設定に問題があります。",
+  serviceConfig:"サービスの設定に問題があります。",
+  unavailable:"現在サービスを利用できません。後ほどお試しください。",
+  networkError:"接続できませんでした。もう一度お試しください。",
+  mailRate:"メールの送信回数が上限に達しました。後ほどお試しください。",
+  invalidToken:"無効なリンクです。メールを再度リクエストしてください。",
+  tokenExpired:"リンクの有効期限が切れました。メールを再度リクエストしてください。",
+  tokenUsed:"このリンクは使用済みです。ログインをお試しください。",
+  verificationPassword:"メールをリクエストした際に設定したパスワードを入力してください。",
+  challengeRequired:"セキュリティチェックを完了してください。",
+  passwordChanged:'パスワードを変更し、ほかのセッションを終了しました。',verified:'メールを確認し、正式アカウントになりました。',duplicate:'同じコメントをすでに投稿しています。',cooldown:'投稿が多すぎます。{seconds}秒後にお試しください。',emailAlreadyRegistered:'登録済みのメールでは、ログインまたはパスワードの再設定を行ってください。アカウントは統合されません。',verifyHelp:'申請時に設定したパスワードを入力してください。ゲストの移行には、元のログイン済みブラウザーを使用してください。',resetHelp:'新しいパスワードを設定してください。以前のすべてのセッションは終了します。',permanent:'確認済みアカウント',emailInstructions:'確認メールを送信します。確認が完了するまではゲストとして利用できます。',wait:'お待ちください…'},
+ fr:{logIn:'Connexion',signUp:'Inscription',guest:'Invité',upgrade:'Rendre le compte permanent',email:'Adresse e-mail',password:'Mot de passe',confirmPassword:'Confirmer le mot de passe',verifyEmail:'Vérifier l’adresse e-mail',forgotPassword:'Mot de passe oublié',resetPassword:'Réinitialiser le mot de passe',emailSent:'Si cette demande est éligible, un e-mail contenant les prochaines étapes a été envoyé. Vérifiez aussi les courriers indésirables.',passwordInvalid:'Utilisez au moins six caractères et évitez les mots de passe courants. Maximum : 4096 octets UTF-8.',passwordMismatch:'Les mots de passe ne correspondent pas.',credentialsInvalid:'Adresse ou mot de passe incorrect, ou adresse non vérifiée.',
+  emailInvalid:"Saisissez une adresse e-mail valide.",
+  mailFailed:"Envoi impossible. Réessayez plus tard.",
+  mailUnavailable:"Le service de messagerie est mal configuré.",
+  serviceConfig:"Le service est mal configuré.",
+  unavailable:"Service temporairement indisponible. Réessayez plus tard.",
+  networkError:"Échec de la connexion. Réessayez.",
+  mailRate:"Trop de demandes d’envoi. Réessayez plus tard.",
+  invalidToken:"Lien invalide. Demandez un nouvel e-mail.",
+  tokenExpired:"Ce lien a expiré. Demandez un nouvel e-mail.",
+  tokenUsed:"Ce lien a déjà été utilisé. Essayez de vous connecter.",
+  verificationPassword:"Saisissez le mot de passe choisi lors de la demande.",
+  challengeRequired:"Effectuez le contrôle de sécurité.",
+  passwordChanged:'Mot de passe modifié. Les autres sessions ont été fermées.',verified:'Adresse vérifiée. Votre compte est désormais permanent.',duplicate:'Vous avez déjà publié ce commentaire.',cooldown:'Vous publiez trop vite. Réessayez dans {seconds} secondes.',emailAlreadyRegistered:'Si cette adresse est déjà inscrite, connectez-vous ou réinitialisez le mot de passe. Les comptes ne sont jamais fusionnés.',verifyHelp:'Saisissez le mot de passe choisi lors de la demande. Pour convertir un compte invité, utilisez le navigateur initial déjà connecté.',resetHelp:'Choisissez un nouveau mot de passe. Toutes les anciennes sessions seront révoquées.',permanent:'Compte vérifié',emailInstructions:'Un e-mail de vérification sera envoyé. L’identité invitée reste disponible jusqu’à la vérification.',wait:'Veuillez patienter…'}
 };
 
 const warnings={en:['This submission contains severe abuse or a prohibited identity and cannot be accepted.','Too many requests. Please wait before trying again.','Please check the submitted fields.','This action is not authorized.'],zh:['内容包含严重辱骂或不允许的身份名称，无法接受。','请求过于频繁，请稍后再试。','请检查填写的内容。','无权进行此操作。'],'zh-Hant':['內容包含嚴重辱罵或不允許的身分名稱，無法接受。','請求過於頻繁，請稍後再試。','請檢查填寫的內容。','無權進行此操作。'],ja:['深刻な暴言や使用できないアカウント名が含まれるため、受け付けられません。','リクエストが多すぎます。少し待ってください。','入力内容を確認してください。','この操作は許可されていません。'],fr:['Ce contenu comporte des propos gravement injurieux ou un nom interdit et ne peut pas être accepté.','Trop de demandes. Réessayez plus tard.','Vérifiez les champs saisis.','Cette action n’est pas autorisée.']};
 for(const [language,values] of Object.entries(warnings))Object.assign(accountCopy[language],Object.fromEntries(['warningBlocked','warningRate','warningInvalid','warningForbidden'].map((key,i)=>[key,values[i]])));
 
-for(const [language,text] of Object.entries({en:'Verify your email to create a permanent account. You can also continue as a guest.',zh:'验证邮箱后即可创建永久账户，你也可以选择以访客身份继续。','zh-Hant':'驗證電子郵件後即可建立永久帳戶，你也可以選擇以訪客身分繼續。',ja:'メールを確認すると正式アカウントが作成されます。ゲストとして続けることもできます。',fr:'Vérifiez votre adresse pour créer un compte permanent. Vous pouvez aussi continuer comme invité.'}))accountCopy[language].signupInstructions=text;
+for(const [language,text] of Object.entries({en:'Email verification required.',zh:'注册需要验证邮箱。','zh-Hant':'註冊需要驗證電子郵件。',ja:'メール認証が必要です。',fr:'Vérification de l’adresse e-mail requise.'}))accountCopy[language].signupInstructions=text;
 
 const registrationCopy={
- en:{registrationClosed:'Permanent registration is currently limited to the creator. Please continue as a guest.',creatorSignup:'Creator registration',creatorUpgrade:'Creator account upgrade'},
- zh:{registrationClosed:'永久账户暂仅向创作者开放，请以访客身份继续。',creatorSignup:'创作者注册',creatorUpgrade:'创作者账户升级'},
- 'zh-Hant':{registrationClosed:'永久帳戶暫僅向創作者開放，請以訪客身分繼續。',creatorSignup:'創作者註冊',creatorUpgrade:'創作者帳戶升級'},
- ja:{registrationClosed:'現在、永続アカウントの登録は作者のみ利用できます。ゲストとして続けてください。',creatorSignup:'作者の登録',creatorUpgrade:'作者アカウントへの移行'},
- fr:{registrationClosed:'Les comptes permanents sont actuellement réservés au créateur. Continuez comme invité.',creatorSignup:'Inscription du créateur',creatorUpgrade:'Conversion du compte du créateur'}
+ en:{registrationClosed:'Permanent registration is currently limited to the creator.',creatorSignup:'Sign Up',creatorUpgrade:'Creator account upgrade'},
+ zh:{registrationClosed:'永久账户暂仅向创作者开放。',creatorSignup:'注册',creatorUpgrade:'创作者账户升级'},
+ 'zh-Hant':{registrationClosed:'永久帳戶暫僅向創作者開放。',creatorSignup:'註冊',creatorUpgrade:'創作者帳戶升級'},
+ ja:{registrationClosed:'現在、永続アカウントの登録は作者のみ利用できます。',creatorSignup:'登録',creatorUpgrade:'作者アカウントへの移行'},
+ fr:{registrationClosed:'Les comptes permanents sont actuellement réservés au créateur.',creatorSignup:'Inscription',creatorUpgrade:'Conversion du compte du créateur'}
 };
 for(const [language,values] of Object.entries(registrationCopy))Object.assign(accountCopy[language],values);
+
+const ownerGuestNotices={en:'Guest accounts expire after 3 days of inactivity.',zh:'访客账户连续 3 天未活动后将过期。','zh-Hant':'訪客帳戶連續 3 天未活動後將過期。',ja:'ゲストアカウントは3日間利用がないと失効します。',fr:'Les comptes invités expirent après 3 jours d’inactivité.'};
+for(const [language,text] of Object.entries(ownerGuestNotices))accountCopy[language].guestOwnerOnlyNotice=text;

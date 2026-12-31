@@ -1,3 +1,4 @@
+import {presentationCopy} from './presentation-copy.js';
 import {officialCopy} from './official-copy.js';
 import {lifecycleCopy} from './lifecycle-copy.js';
 import {accountCopy} from './account-copy.js';
@@ -12,3 +13,15 @@ Object.entries(accountCopy).forEach(([language,words])=>Object.assign(copy[langu
 Object.entries(lifecycleCopy).forEach(([language,words])=>Object.assign(copy[language],words));
 
 Object.entries(officialCopy).forEach(([language,words])=>Object.assign(copy[language],words));
+
+Object.entries(presentationCopy).forEach(([language,words])=>Object.assign(copy[language],words));
+import {galleryCopy} from './gallery-copy.js';
+Object.entries(galleryCopy).forEach(([language,words])=>Object.assign(copy[language],words));
+import {shareCopy} from './share-copy.js';
+Object.entries(shareCopy).forEach(([language,words])=>Object.assign(copy[language],words));
+
+import {settingsCopy} from './settings-copy.js';
+Object.entries(settingsCopy).forEach(([language,words])=>Object.assign(copy[language],words));
+
+import {termsCopy} from './terms-copy.js';
+for (const [language,words] of Object.entries(termsCopy)) Object.assign(copy[language],words);

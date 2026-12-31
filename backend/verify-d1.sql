@@ -38,7 +38,7 @@ PRAGMA index_list('permanent_uid_ledger');
 PRAGMA index_list('guest_uid_slots');
 
 SELECT COUNT(*) AS official_system_principals FROM users WHERE account_type='system' AND uid='00000000' AND role IS NULL AND disabled=1;
-SELECT COUNT(*) AS protected_reserved_uids FROM permanent_uid_ledger WHERE uid BETWEEN '00000000' AND '00000010';
+SELECT COUNT(*) AS protected_reserved_uids FROM permanent_uid_ledger WHERE uid BETWEEN '00000000' AND '00000030';
 SELECT COUNT(*) AS forbidden_system_credentials FROM account_credentials c JOIN users u ON u.id=c.user_id WHERE u.account_type='system';
 SELECT COUNT(*) AS forbidden_system_sessions FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.account_type='system';
 SELECT COUNT(*) AS unconsumed_identity_grants FROM identity_grants WHERE consumed=0;

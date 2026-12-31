@@ -11,24 +11,35 @@
 .gallery-artwork { min-width: 0; }
 .gallery-artwork figure { margin: 0; }
 .gallery-open { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--soft-hover); border-radius: 10px; outline: 1px solid transparent; outline-offset: 5px; transition: outline-color .28s ease; }
-.gallery-open:focus-visible { outline-color: var(--peri); }
+.gallery-page { --gallery-artwork-outline: #d1d1ce; }
+html[data-theme="dark"] .gallery-page { --gallery-artwork-outline: #fff; }
+.gallery-open:focus-visible { outline-color: var(--gallery-artwork-outline); }
 .gallery-artwork img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 0; }
 .gallery-artwork figcaption { margin-top: 14px; }
+.gallery-artwork figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.gallery-like { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; min-width: 44px; min-height: 44px; padding: 6px; border: 0; border-radius: 7px; background: transparent; color: var(--nav-text); font: inherit; font-size: 12px; cursor: pointer; }
+.gallery-like svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.gallery-like[aria-pressed="true"] svg { fill: currentColor; }
+.gallery-like:focus-visible { outline: 1px solid var(--gallery-artwork-outline); outline-offset: 2px; }
+.gallery-like:disabled { cursor: wait; }
+.gallery-like-status { color: var(--copy); font-size: 12px; line-height: 1.6; }
+.gallery-like-status:empty { display: none; }
 .gallery-artwork h2 { margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; font-weight: 300; line-height: 1.2; letter-spacing: -.015em; }
 @media (hover: hover) and (pointer: fine) {
-  .gallery-open:hover { outline-color: var(--lavender); }
+  .gallery-open:hover { outline-color: var(--gallery-artwork-outline); }
 }
 html:is([lang='zh-CN'], [lang='zh-Hant'], [lang='ja']) .gallery-intro h1 { font-family: var(--localized-display-font); font-size: clamp(44px, 5vw, 64px); line-height: 1.3; letter-spacing: 0; }
 @media (max-width: 1199px) {
   .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .gallery-main { padding: 140px 20px 80px; }
+  .gallery-main { padding: 156px 20px 80px; }
   .gallery-intro { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .gallery-description { border-left: 0; padding-left: 0; }
   .gallery-grid { grid-template-columns: minmax(0, 1fr); margin-top: 36px; padding-top: 0; gap: 40px; }
   .gallery-artwork h2 { font-size: 28px; }
   .gallery-artwork figcaption { margin-top: 14px; }
+
 }
 
 /* Keep the active Gallery link understated, using the existing spectrum underline. */
@@ -63,14 +74,12 @@ html.gallery-viewing { overflow: hidden; }
 .gallery-filters { flex-wrap: wrap; }
 .gallery-filter, .gallery-view-option { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; padding: 9px 22px; border: 1px solid var(--line); border-radius: 24px; background: transparent; color: var(--nav-text); font: inherit; font-size: 14px; cursor: pointer; transition: border-color .25s ease, background-color .25s ease; }
 .gallery-filter svg, .gallery-view-option svg { width: 20px; height: 20px; flex-shrink: 0; }
-.gallery-filter[aria-pressed="true"] { border-color: transparent; background: var(--gallery-spectrum); color: #292339; }
+.gallery-filter[aria-pressed="true"] { border-color: transparent; background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--gallery-spectrum) border-box; }
 .gallery-view-options { flex-shrink: 0; gap: 8px; }
 .gallery-view-option { width: 44px; height: 42px; padding: 10px; border-radius: 13px; }
-.gallery-view-option[aria-pressed="true"] { border-color: var(--gallery-lavender); color: #7050ad; background: linear-gradient(115deg, color-mix(in srgb, var(--gallery-champagne) 16%, var(--bg)), color-mix(in srgb, var(--gallery-rose) 16%, var(--bg)), color-mix(in srgb, var(--gallery-lavender) 16%, var(--bg)), color-mix(in srgb, var(--gallery-periwinkle) 16%, var(--bg))); }
+.gallery-view-option[aria-pressed="true"] { border-color: var(--gallery-lavender); }
 .gallery-view-option[data-gallery-view="grid"] svg { fill: currentColor; stroke: none; }
-html[data-theme="dark"] .gallery-view-option[aria-pressed="true"] { color: #c4a8fa; }
 .gallery-filter:hover, .gallery-view-option:hover { border-color: var(--gallery-lavender); }
-.gallery-filter:not([aria-pressed="true"]):hover, .gallery-view-option:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--gallery-lavender) 10%, var(--bg)); }
 .gallery-filter:focus-visible, .gallery-view-option:focus-visible { outline: 2px solid var(--gallery-periwinkle); outline-offset: 4px; }
 .gallery-toolbar:not([hidden]) + .gallery-grid { margin-top: 30px; }
 .gallery-empty { margin: 48px 0; color: var(--copy); font-size: 15px; }
@@ -91,3 +100,10 @@ html[data-theme="dark"] .gallery-view-option[aria-pressed="true"] { color: #c4a8
 @media (prefers-reduced-motion: reduce) {
   .gallery-filter, .gallery-view-option { transition: none; }
 }
+.gallery-viewer-content { display: grid; grid-template-columns: 60px minmax(0,1fr) 60px; gap: 16px; min-height: 0; min-width: 0; }
+.gallery-viewer-content .gallery-viewer-stage { grid-column: 2; grid-row: 1; }
+.gallery-viewer-social { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; width: 60px; flex-shrink: 0; }
+.gallery-viewer-social button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 60px; border: 0; border-radius: 7px; padding: 8px; background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.gallery-viewer-social button:hover,.gallery-viewer-social button:focus-visible { background: var(--control-bg); }
+.gallery-viewer-social svg { width: 22px; height: 22px; }
+@media(max-width:600px) { .gallery-viewer-content { grid-template-columns: 44px minmax(0,1fr) 44px; gap: 8px; } .gallery-viewer-social { width: 44px; gap: 8px; } }
