@@ -17,7 +17,7 @@
   },
   "main": "backend/worker.mjs",
   "vars": {
-    "PERMANENT_REGISTRATION": "owner-only",
+    "PERMANENT_REGISTRATION": "open",
     "PRIVATE_COMMENTS_ENABLED": "false",
     "EMAIL_PROVIDER": "resend",
     "EMAIL_FROM": "Qihang Studio <accounts@qihangstudio.com>",
